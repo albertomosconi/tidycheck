@@ -20,7 +20,7 @@ export async function loadDocxParts(file: string): Promise<PartMap> {
   const zip = await JSZip.loadAsync(fs.readFileSync(file));
   const parts: PartMap = new Map();
   for (const name of Object.keys(zip.files)) {
-    if (/^word\/(document|styles|numbering)\.xml$|^word\/theme\/theme\d*\.xml$/.test(name)) {
+    if (/^word\/(document|styles)\.xml$|^word\/theme\/theme\d*\.xml$/.test(name)) {
       parts.set("/" + name, await zip.file(name)!.async("string"));
     }
   }

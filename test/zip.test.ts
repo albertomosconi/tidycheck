@@ -39,7 +39,7 @@ describe("docx reader", () => {
     const bytes = await makeDocx();
     const { r } = reader(bytes, 4096);
     const parts = await partsFromDocx(r, inflate);
-    expect([...parts.keys()].sort()).toEqual(["/word/document.xml", "/word/numbering.xml", "/word/styles.xml", "/word/theme/theme1.xml"]);
+    expect([...parts.keys()].sort()).toEqual(["/word/document.xml", "/word/styles.xml", "/word/theme/theme1.xml"]);
     expect(parts.get("/word/document.xml")).toContain("Hello ünïcode");
     expect(parts.get("/word/styles.xml")).toBe("<w:styles/>");
   });

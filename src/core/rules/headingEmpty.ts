@@ -1,6 +1,6 @@
 import { Rule } from "../types";
 
-/** Rule 3: headings without text (they appear as blank lines in the table of contents). */
+/** Headings without text (they appear as blank lines in the table of contents). */
 export const headingEmpty: Rule = {
   id: "heading-empty",
   name: "Empty heading",

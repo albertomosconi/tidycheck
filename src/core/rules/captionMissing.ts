@@ -23,7 +23,7 @@ const POSITION_CHOICES = [
 const where = (p: Position) => (p === "either" ? "next to" : p);
 
 /**
- * Rule 6: figures (inline and floating pictures, charts, SmartArt, drawing canvases) and tables
+ * Figures (inline and floating pictures, charts, SmartArt, drawing canvases) and tables
  * need a caption right next to them, on the configured side.
  *
  * Floating pictures are positioned relative to their anchor paragraph, so for them the check is

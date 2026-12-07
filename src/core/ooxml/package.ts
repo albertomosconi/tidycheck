@@ -7,7 +7,7 @@
 
 export type PartMap = Map<string, string>;
 
-const WANTED = /^\/word\/(document\.xml|styles\.xml|numbering\.xml|theme\/theme\d*\.xml)$/;
+const WANTED = /^\/word\/(document\.xml|styles\.xml|theme\/theme\d*\.xml)$/;
 
 export function partsFromFlatOpc(flat: string): PartMap {
   const parts: PartMap = new Map();

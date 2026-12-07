@@ -15,7 +15,7 @@ interface Options extends Record<string, unknown> {
   checkTables: boolean;
 }
 
-/** Rule 12: direct formatting in body text (font, size, color, line spacing, indents...). */
+/** Direct formatting in body text (font, size, color, line spacing, indents...). */
 export const bodyDirectFormatting: Rule<Options> = {
   id: "body-direct-formatting",
   name: "Direct formatting in body text",

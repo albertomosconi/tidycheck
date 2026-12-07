@@ -12,8 +12,6 @@ export interface Capabilities {
   uniqueLocalId: boolean;
   /** document.onParagraphAdded/Changed/Deleted: auto re-check. */
   paragraphEvents: boolean;
-  /** body.shapes (floating objects) – WordApiDesktop 1.2. */
-  shapes: boolean;
   /** Reading the .docx in slices (CompressedFile 1.1 + DecompressionStream): fast path for picture-heavy documents. */
   docxFile: boolean;
   host: string;
@@ -34,7 +32,6 @@ export function detectCapabilities(): Capabilities {
     styles: has("WordApi", "1.5"),
     uniqueLocalId: has("WordApi", "1.6"),
     paragraphEvents: has("WordApi", "1.6"),
-    shapes: has("WordApiDesktop", "1.2"),
     docxFile:
       has("CompressedFile", "1.1") &&
       typeof DecompressionStream !== "undefined" &&

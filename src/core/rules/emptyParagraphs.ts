@@ -5,7 +5,7 @@ interface Options extends Record<string, unknown> {
   maxConsecutive: number;
 }
 
-/** Rule 13a: runs of empty paragraphs used as vertical spacing. */
+/** Runs of empty paragraphs used as vertical spacing. */
 export const emptyParagraphs: Rule<Options> = {
   id: "empty-paragraphs",
   name: "Empty paragraphs for spacing",

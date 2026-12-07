@@ -4,16 +4,9 @@ import { LinterConfig } from "./config";
 import { hash, normText, truncate } from "./text";
 import { DocModel, Issue, IssueTarget, RawIssue, Rule, Severity } from "./types";
 
-export interface RuleStat {
-  ruleId: string;
-  count: number;
-  ms: number;
-}
-
 export interface EngineResult {
   issues: Issue[];
   counts: Record<Severity, number>;
-  ruleStats: RuleStat[];
   /** Rules that could not run (e.g. need document XML that was unavailable), with the reason. */
   skipped: { ruleId: string; reason: string }[];
   notes: string[];
@@ -34,7 +27,6 @@ export function runRules(model: DocModel, config: LinterConfig, rules: Rule[]): 
   const t0 = now();
   const shared = createSharedAnalysis(model, config.conventions);
   const issues: Issue[] = [];
-  const ruleStats: RuleStat[] = [];
   const skipped: EngineResult["skipped"] = [];
   const notes = [...model.notes];
   const seen = new Map<string, number>();
@@ -46,7 +38,6 @@ export function runRules(model: DocModel, config: LinterConfig, rules: Rule[]): 
       skipped.push({ ruleId: rule.id, reason: "needs the document XML, which could not be read" });
       continue;
     }
-    const r0 = now();
     let raw: RawIssue[] = [];
     try {
       raw = rule.run({
@@ -85,10 +76,9 @@ export function runRules(model: DocModel, config: LinterConfig, rules: Rule[]): 
         target,
       });
     }
-    ruleStats.push({ ruleId: rule.id, count: raw.length, ms: Math.round(now() - r0) });
   }
 
   const counts: Record<Severity, number> = { error: 0, warning: 0, info: 0 };
   for (const i of issues) counts[i.severity]++;
-  return { issues, counts, ruleStats, skipped, notes, ms: Math.round(now() - t0) };
+  return { issues, counts, skipped, notes, ms: Math.round(now() - t0) };
 }

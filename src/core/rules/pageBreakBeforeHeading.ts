@@ -4,7 +4,7 @@ interface Options extends Record<string, unknown> {
   maxLevel: number;
 }
 
-/** Rule 13b: manual page breaks right before headings (use "Page break before" in the style). */
+/** Manual page breaks right before headings (use "Page break before" in the style). */
 export const pageBreakBeforeHeading: Rule<Options> = {
   id: "page-break-before-heading",
   name: "Manual page break before heading",

@@ -20,7 +20,7 @@ function majority(values: string[], preferred?: string): string | undefined {
 }
 
 /**
- * Rule 10: mixed caption labels ("Figure" vs "Fig.") and mixed SEQ identifiers
+ * Mixed caption labels ("Figure" vs "Fig.") and mixed SEQ identifiers
  * (SEQ Figure vs SEQ Fig, which Word numbers as two separate sequences).
  */
 export const captionMixedLabels: Rule<Options> = {

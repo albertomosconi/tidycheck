@@ -1,7 +1,7 @@
 import { styleRefLabel } from "../analysis";
 import { Rule } from "../types";
 
-/** Rule 7: captions must use the configured caption style (or a style based on it). */
+/** Captions must use the configured caption style (or a style based on it). */
 export const captionStyle: Rule = {
   id: "caption-style",
   name: "Caption style",

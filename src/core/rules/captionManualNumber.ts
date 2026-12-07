@@ -1,6 +1,6 @@
 import { Rule } from "../types";
 
-/** Rule 9: caption numbers typed by hand instead of a SEQ field (they won't renumber). */
+/** Caption numbers typed by hand instead of a SEQ field (they won't renumber). */
 export const captionManualNumber: Rule = {
   id: "caption-manual-number",
   name: "Hand-typed caption number",

@@ -1,14 +1,8 @@
-import { describeDiffs, directFormattingDiffs, firstSample } from "../formatting";
+import { styleOverrideIssue, StyleOverrideOptions } from "../formatting";
 import { RawIssue, Rule } from "../types";
 
-interface Options extends Record<string, unknown> {
-  allowPartialEmphasis: boolean;
-  checkSpacing: boolean;
-  checkPagination: boolean;
-}
-
-/** Rule 8: captions whose font, size, color, emphasis, alignment or spacing differ from the caption style. */
-export const captionDirectFormatting: Rule<Options> = {
+/** Captions whose font, size, color, emphasis, alignment or spacing differ from the caption style. */
+export const captionDirectFormatting: Rule<StyleOverrideOptions> = {
   id: "caption-direct-formatting",
   name: "Caption with direct formatting",
   description:
@@ -37,27 +31,8 @@ export const captionDirectFormatting: Rule<Options> = {
     const issues: RawIssue[] = [];
     for (const c of shared.captions().values()) {
       if (!c.isCaption || !c.byStyle) continue; // wrong style is reported by caption-style
-      const p = model.paragraphs[c.index];
-      if (!p.hasOoxml) continue;
-      const diffs = directFormattingDiffs(p, model.styles, {
-        ignoreEmphasis: true,
-        emphasisMaxWords: 0,
-        emphasisWholeOnly: options.allowPartialEmphasis,
-        ignoreSuperSubscript: true,
-        checkFonts: true,
-        checkColors: true,
-        checkHighlight: true,
-        checkAlignment: true,
-        checkIndents: options.checkSpacing,
-        checkSpacing: options.checkSpacing,
-        checkPagination: options.checkPagination,
-      });
-      if (!diffs.length) continue;
-      issues.push({
-        paragraphIndex: c.index,
-        message: `Direct formatting on top of “${p.styleName}”: ${describeDiffs(diffs)}.`,
-        highlightText: firstSample(diffs),
-      });
+      const issue = styleOverrideIssue(model.paragraphs[c.index], model.styles, options);
+      if (issue) issues.push(issue);
     }
     return issues;
   },

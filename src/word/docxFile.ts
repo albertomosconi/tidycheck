@@ -45,7 +45,6 @@ function getSlice(file: Office.File, index: number): Promise<Uint8Array> {
 
 export interface DocxReadResult {
   parts: PartMap;
-  fileBytes: number;
   bytesRead: number;
 }
 
@@ -56,7 +55,6 @@ export async function readDocxParts(): Promise<DocxReadResult> {
     const parts = await partsFromDocx(reader, inflateRaw);
     return {
       parts,
-      fileBytes: file.size,
       bytesRead: Math.min(file.size, reader.slicesRead * SLICE_SIZE),
     };
   } finally {

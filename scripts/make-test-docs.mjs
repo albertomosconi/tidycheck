@@ -2,9 +2,9 @@
 /**
  * Generates the test documents in test/docs/:
  *   clean.docx       - well-formed thesis excerpt, must produce zero issues with the default config
- *   headings.docx    - triggers the heading rules (1-5)
- *   captions.docx    - triggers the figure/table/caption rules (6-10)
- *   styles.docx      - triggers the style/formatting rules (11-13)
+ *   headings.docx    - triggers the heading rules
+ *   captions.docx    - triggers the figure/table/caption rules
+ *   styles.docx      - triggers the style/formatting rules
  *   long-thesis.docx - 150+ pages for performance, with a few known issues
  *
  * Usage: node scripts/make-test-docs.mjs [outDir]

@@ -5,7 +5,7 @@
  */
 import { DEFAULT_PARA, DEFAULT_RUN } from "./ooxml/styles";
 import { wordCount } from "./text";
-import { Alignment, ParagraphInfo, ParaProps, RunProps, StyleSheet } from "./types";
+import { Alignment, ParagraphInfo, ParaProps, RawIssue, RunProps, StyleSheet } from "./types";
 
 export interface FormatCheckOptions {
   /** Ignore bold/italic/underline spans of at most `emphasisMaxWords` words. */
@@ -247,4 +247,43 @@ export function firstSample(diffs: FormatDiff[]): string | undefined {
   // Kept verbatim (not shortened): navigation searches for it in the paragraph to select it.
   const s = diffs.find((d) => d.sample)?.sample?.trim();
   return s || undefined;
+}
+
+/** Options of the rules that check headings and captions against their own style. */
+export interface StyleOverrideOptions extends Record<string, unknown> {
+  allowPartialEmphasis: boolean;
+  checkSpacing: boolean;
+  checkPagination: boolean;
+}
+
+/**
+ * Direct formatting on a heading or caption, as one issue (null if there is none).
+ * With allowPartialEmphasis, emphasis is reported only when it covers the whole paragraph;
+ * otherwise any emphasis span is reported.
+ */
+export function styleOverrideIssue(
+  p: ParagraphInfo,
+  styles: StyleSheet,
+  o: StyleOverrideOptions
+): RawIssue | null {
+  if (!p.hasOoxml) return null;
+  const diffs = directFormattingDiffs(p, styles, {
+    ignoreEmphasis: true,
+    emphasisMaxWords: 0,
+    emphasisWholeOnly: o.allowPartialEmphasis,
+    ignoreSuperSubscript: true,
+    checkFonts: true,
+    checkColors: true,
+    checkHighlight: true,
+    checkAlignment: true,
+    checkIndents: o.checkSpacing,
+    checkSpacing: o.checkSpacing,
+    checkPagination: o.checkPagination,
+  });
+  if (!diffs.length) return null;
+  return {
+    paragraphIndex: p.index,
+    message: `Direct formatting on top of “${p.styleName}”: ${describeDiffs(diffs)}.`,
+    highlightText: firstSample(diffs),
+  };
 }

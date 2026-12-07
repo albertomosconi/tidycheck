@@ -1,14 +1,8 @@
-import { describeDiffs, directFormattingDiffs, firstSample } from "../formatting";
+import { styleOverrideIssue, StyleOverrideOptions } from "../formatting";
 import { RawIssue, Rule } from "../types";
 
-interface Options extends Record<string, unknown> {
-  allowPartialEmphasis: boolean;
-  checkSpacing: boolean;
-  checkPagination: boolean;
-}
-
-/** Rule 5: headings whose formatting was changed directly instead of through the heading style. */
-export const headingDirectFormatting: Rule<Options> = {
+/** Headings whose formatting was changed directly instead of through the heading style. */
+export const headingDirectFormatting: Rule<StyleOverrideOptions> = {
   id: "heading-direct-formatting",
   name: "Heading with direct formatting",
   description:
@@ -35,28 +29,8 @@ export const headingDirectFormatting: Rule<Options> = {
   run({ model, options, shared }) {
     const issues: RawIssue[] = [];
     for (const h of shared.headings()) {
-      if (!h.hasOoxml) continue;
-      // With allowPartialEmphasis, emphasis is reported only when it covers the whole heading;
-      // otherwise any emphasis span (> 0 words) is reported.
-      const diffs = directFormattingDiffs(h, model.styles, {
-        ignoreEmphasis: true,
-        emphasisMaxWords: 0,
-        emphasisWholeOnly: options.allowPartialEmphasis,
-        ignoreSuperSubscript: true,
-        checkFonts: true,
-        checkColors: true,
-        checkHighlight: true,
-        checkAlignment: true,
-        checkIndents: options.checkSpacing,
-        checkSpacing: options.checkSpacing,
-        checkPagination: options.checkPagination,
-      });
-      if (!diffs.length) continue;
-      issues.push({
-        paragraphIndex: h.index,
-        message: `Direct formatting on top of “${h.styleName}”: ${describeDiffs(diffs)}.`,
-        highlightText: firstSample(diffs),
-      });
+      const issue = styleOverrideIssue(h, model.styles, options);
+      if (issue) issues.push(issue);
     }
     return issues;
   },

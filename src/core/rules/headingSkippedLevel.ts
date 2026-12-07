@@ -1,6 +1,6 @@
 import { RawIssue, Rule } from "../types";
 
-/** Rule 1: heading levels must not be skipped going down (H1 -> H3). Going back up is fine. */
+/** Heading levels must not be skipped going down (H1 -> H3). Going back up is fine. */
 export const headingSkippedLevel: Rule = {
   id: "heading-skipped-level",
   name: "Skipped heading level",

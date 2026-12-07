@@ -16,7 +16,7 @@ interface Options extends Record<string, unknown> {
 }
 
 /**
- * Rule 4: "fake headings" – short body-style paragraphs formatted to look like headings
+ * "fake headings" – short body-style paragraphs formatted to look like headings
  * (bold or enlarged) instead of using a heading style.
  */
 export const headingFake: Rule<Options> = {

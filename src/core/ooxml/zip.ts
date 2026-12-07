@@ -102,7 +102,7 @@ export async function partsFromDocx(file: RandomAccess, inflate: Inflate): Promi
   for (const e of entries) {
     if (!e.name.startsWith(dir)) continue;
     const rest = e.name.slice(dir.length);
-    if (rest === "styles.xml" || rest === "numbering.xml" || /^theme\/theme\d*\.xml$/.test(rest)) {
+    if (rest === "styles.xml" || /^theme\/theme\d*\.xml$/.test(rest)) {
       parts.set("/word/" + rest, await text(e));
     }
   }

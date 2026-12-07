@@ -40,7 +40,3 @@ export const ALL_RULES: Rule[] = [
   r(emptyParagraphs),
   r(pageBreakBeforeHeading),
 ];
-
-export function getRule(id: string): Rule | undefined {
-  return ALL_RULES.find((rule) => rule.id === id);
-}

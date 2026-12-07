@@ -4,7 +4,7 @@ interface Options extends Record<string, unknown> {
   topLevel: number;
 }
 
-/** Rule 2: the first heading of the document must be the configured top level. */
+/** The first heading of the document must be the configured top level. */
 export const headingFirstLevel: Rule<Options> = {
   id: "heading-first-level",
   name: "First heading level",

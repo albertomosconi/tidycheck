@@ -28,7 +28,7 @@ export const DEFAULT_ALLOWED_STYLES = [
   "builtin:EndnoteText",
 ];
 
-/** Rule 11: paragraphs whose style is not on the allowed list. */
+/** Paragraphs whose style is not on the allowed list. */
 export const styleNotAllowed: Rule<Options> = {
   id: "style-not-allowed",
   name: "Style not allowed",
