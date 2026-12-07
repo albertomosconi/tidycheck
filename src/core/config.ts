@@ -131,7 +131,7 @@ export function normalizeConfig(raw: unknown, rules: Rule[]): LinterConfig {
   return cfg;
 }
 
-const EXPORT_MARKER = "thesis-linter-config";
+const EXPORT_MARKER = "tidycheck-config";
 
 export function exportConfig(cfg: LinterConfig): string {
   return JSON.stringify({ format: EXPORT_MARKER, ...cfg }, null, 2);
@@ -149,7 +149,7 @@ export function importConfig(json: string, rules: Rule[]): LinterConfig {
     typeof raw !== "object" ||
     (raw as Record<string, unknown>).format !== EXPORT_MARKER
   ) {
-    throw new Error("This file is not a Thesis Linter configuration.");
+    throw new Error("This file is not a TidyCheck configuration.");
   }
   return normalizeConfig(raw, rules);
 }

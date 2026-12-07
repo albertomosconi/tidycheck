@@ -6,8 +6,8 @@
 import { LinterConfig, normalizeConfig } from "../core/config";
 import { Rule } from "../core/types";
 
-const CONFIG_KEY = "thesisLinter.config";
-const IGNORED_KEY = "thesisLinter.ignored";
+const CONFIG_KEY = "tidyCheck.config";
+const IGNORED_KEY = "tidyCheck.ignored";
 
 function settings(): Office.Settings | null {
   try {

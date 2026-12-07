@@ -11,8 +11,8 @@ const urlDev = "https://localhost:3000/";
 function productionUrl() {
   let url = process.env.ADDIN_BASE_URL || "";
   if (!url) {
-    console.warn("\n[thesis-linter] ADDIN_BASE_URL is not set - the production manifest will contain a placeholder URL.\n");
-    url = "https://YOUR-GITHUB-USER.github.io/thesis-linter/";
+    console.warn("\n[tidycheck] ADDIN_BASE_URL is not set - the production manifest will contain a placeholder URL.\n");
+    url = "https://YOUR-GITHUB-USER.github.io/tidycheck/";
   }
   return url.endsWith("/") ? url : url + "/";
 }

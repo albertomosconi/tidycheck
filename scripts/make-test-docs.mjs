@@ -285,7 +285,7 @@ async function save(name, doc) {
 
 function makeDoc(children, title, styleOpts = {}) {
   return new Document({
-    creator: "Thesis Linter test generator",
+    creator: "TidyCheck test generator",
     title,
     styles: makeStyles(styleOpts),
     numbering: NUMBERING,

@@ -79,6 +79,6 @@ describe("configuration", () => {
   });
   test("import rejects other JSON", () => {
     expect(() => importConfig("{nope", ALL_RULES)).toThrow(/not valid JSON/);
-    expect(() => importConfig(JSON.stringify({ rules: {} }), ALL_RULES)).toThrow(/not a Thesis Linter configuration/);
+    expect(() => importConfig(JSON.stringify({ rules: {} }), ALL_RULES)).toThrow(/not a TidyCheck configuration/);
   });
 });

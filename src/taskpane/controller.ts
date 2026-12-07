@@ -1,6 +1,6 @@
 /**
  * Task-pane state and actions, independent of React (the UI subscribes to it, and the
- * end-to-end tests drive it through window.__thesisLinter).
+ * end-to-end tests drive it through window.__tidyCheck).
  */
 import { defaultConfig, exportConfig, importConfig, LinterConfig } from "../core/config";
 import { EngineResult, runRules } from "../core/engine";
@@ -77,7 +77,7 @@ export class LinterController {
         ? null
         : {
             intent: "error",
-            text: "This version of Word is too old for Thesis Linter (Word API 1.3 is required).",
+            text: "This version of Word is too old for TidyCheck (Word API 1.3 is required).",
           },
       activeIssueId: null,
       docStyles: null,

@@ -42,7 +42,7 @@ export const styleNotAllowed: Rule<Options> = {
     {
       key: "allowedStyles",
       label: "Allowed paragraph styles",
-      help: "Tick the styles your thesis may use. Styles marked “in use” appear in this document.",
+      help: "Tick the styles that may be used. Styles marked “in use” appear in this document.",
       type: "styleList",
       styleType: "paragraph",
     },

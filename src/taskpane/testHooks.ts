@@ -26,7 +26,7 @@ export interface TestHooks {
 
 declare global {
   interface Window {
-    __thesisLinter?: TestHooks;
+    __tidyCheck?: TestHooks;
   }
 }
 
@@ -41,7 +41,7 @@ async function withParagraph(index: number, fn: (p: Word.Paragraph) => void): Pr
 }
 
 export function installTestHooks(controller: LinterController): void {
-  window.__thesisLinter = {
+  window.__tidyCheck = {
     controller,
     runCheck: () => controller.runCheck(),
     navigate: (id) => controller.navigate(id),

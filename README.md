@@ -1,4 +1,4 @@
-# Thesis Linter for Word
+# TidyCheck for Word
 
 A Word task-pane add-in that checks long documents (theses, reports) for structure and styling problems
 and jumps to each one on click. Office.js + TypeScript + React (Fluent UI v9), XML manifest.
@@ -198,7 +198,7 @@ The add-in is a set of static files; any HTTPS static host works.
 `ADDIN_BASE_URL`.) The site's start page offers `manifest.xml` for download; give users that URL and
 [INSTALL.md](INSTALL.md).
 
-**Elsewhere:** `ADDIN_BASE_URL=https://example.org/thesis-linter/ npm run build` and upload `dist/`.
+**Elsewhere:** `ADDIN_BASE_URL=https://example.org/tidycheck/ npm run build` and upload `dist/`.
 The build rewrites every `https://localhost:3000/` URL in `manifest.xml` to that address.
 
 **Updating:** code changes reach users automatically the next time Word starts (bundles have content hashes;
@@ -213,7 +213,7 @@ unknown keys):
 
 ```json
 {
-  "format": "thesis-linter-config",
+  "format": "tidycheck-config",
   "version": 1,
   "conventions": { "captionStyle": "builtin:Caption", "figureLabels": ["Figure"], "tableLabels": ["Table"] },
   "rules": {

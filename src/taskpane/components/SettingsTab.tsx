@@ -94,12 +94,12 @@ export function SettingsTab({ controller, state }: Props) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "thesis-linter-config.json";
+    a.download = "tidycheck-config.json";
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    setShareMsg("If no download appeared, use “Copy” and paste the text into a file named thesis-linter-config.json.");
+    setShareMsg("If no download appeared, use “Copy” and paste the text into a file named tidycheck-config.json.");
   };
 
   const categories: RuleCategory[] = ["headings", "captions", "styles"];

@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <!--
-  Thesis Linter - Word task pane add-in (add-in only / XML manifest).
+  TidyCheck - Word task pane add-in (add-in only / XML manifest).
   In the source file the URLs point to the local development server (port 3000);
   `npm run build` rewrites them to ADDIN_BASE_URL (e.g. the GitHub Pages URL) in dist/manifest.xml.
 -->
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
   <Id>db91cef1-09f9-464b-81ce-2ba8865eec0f</Id>
   <Version>1.0.0.0</Version>
-  <ProviderName>Thesis Linter</ProviderName>
+  <ProviderName>TidyCheck</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
-  <DisplayName DefaultValue="Thesis Linter"/>
+  <DisplayName DefaultValue="TidyCheck"/>
   <Description DefaultValue="Checks long documents for heading structure, caption and style consistency problems, and jumps to each problem."/>
   <IconUrl DefaultValue="https://localhost:3000/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3000/assets/icon-64.png"/>
@@ -38,14 +38,14 @@
           <FunctionFile resid="Commands.Url"/>
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
             <OfficeTab id="TabHome">
-              <Group id="ThesisLinterGroup">
+              <Group id="TidyCheckGroup">
                 <Label resid="Group.Label"/>
                 <Icon>
                   <bt:Image size="16" resid="Icon.16x16"/>
                   <bt:Image size="32" resid="Icon.32x32"/>
                   <bt:Image size="80" resid="Icon.80x80"/>
                 </Icon>
-                <Control xsi:type="Button" id="ThesisLinterButton">
+                <Control xsi:type="Button" id="TidyCheckButton">
                   <Label resid="Button.Label"/>
                   <Supertip>
                     <Title resid="Button.Label"/>
@@ -57,7 +57,7 @@
                     <bt:Image size="80" resid="Icon.80x80"/>
                   </Icon>
                   <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>ThesisLinterPane</TaskpaneId>
+                    <TaskpaneId>TidyCheckPane</TaskpaneId>
                     <SourceLocation resid="Taskpane.Url"/>
                   </Action>
                 </Control>
@@ -79,13 +79,13 @@
         <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/taskpane.html"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="GetStarted.Title" DefaultValue="Thesis Linter is ready"/>
-        <bt:String id="Group.Label" DefaultValue="Thesis Linter"/>
-        <bt:String id="Button.Label" DefaultValue="Check Thesis"/>
+        <bt:String id="GetStarted.Title" DefaultValue="TidyCheck is ready"/>
+        <bt:String id="Group.Label" DefaultValue="TidyCheck"/>
+        <bt:String id="Button.Label" DefaultValue="Check Document"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Description" DefaultValue="Go to the Home tab and click Check Thesis to open the checker."/>
-        <bt:String id="Button.Tooltip" DefaultValue="Open Thesis Linter to check headings, captions and formatting."/>
+        <bt:String id="GetStarted.Description" DefaultValue="Go to the Home tab and click Check Document to open the checker."/>
+        <bt:String id="Button.Tooltip" DefaultValue="Open TidyCheck to check headings, captions and formatting."/>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

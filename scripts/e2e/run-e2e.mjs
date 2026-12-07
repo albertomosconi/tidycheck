@@ -12,7 +12,7 @@
  *  - every test document is copied to .e2e/docs with a task-pane part that opens the add-in automatically;
  *  - Word is started with WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS so the task pane's WebView2 accepts the
  *    certificate and exposes the DevTools protocol on port 9222; the test drives the pane through
- *    window.__thesisLinter (src/taskpane/testHooks.ts) exactly like a click in the UI would;
+ *    window.__tidyCheck (src/taskpane/testHooks.ts) exactly like a click in the UI would;
  *  - only the test's own copies are closed (without saving) and Word is quit when nothing else is open.
  *
  * Word must not be running when the test starts: the debugging switches only apply to a new Word process.
@@ -62,7 +62,7 @@ const DOCS = ["clean.docx", "headings.docx", "captions.docx", "styles.docx", "lo
 );
 EXPECTED["heavy-thesis.docx"] = EXPECTED["long-thesis.docx"]; // same text, bigger pictures
 const sourceOf = (doc) => (doc === "heavy-thesis.docx" ? path.join(HEAVY_SRC, doc) : path.join(DOCS_DIR, doc));
-const T = "window.__thesisLinter";
+const T = "window.__tidyCheck";
 
 /* ------------------------------------------------------------- reporting */
 
