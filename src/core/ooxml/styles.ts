@@ -1,7 +1,7 @@
 /** Parses word/styles.xml (+ theme fonts) into a StyleSheet with inheritance resolved. */
 import { ParaProps, RunProps, StyleInfo, StyleSheet, StyleType } from "../types";
 import { mergeProps, parseParaProps, parseRunProps, ThemeFonts } from "./props";
-import { descendants, firstW, isW, kids, NS, wAttr, XmlParser } from "./xml";
+import { attr, descendants, firstW, isW, kids, NS, parseXml, wAttr } from "./xml";
 
 /** "heading 1" -> "Heading1", "TOC Heading" -> "TocHeading" (matches Word.BuiltInStyleName). */
 export function builtInKeyFromName(name: string): string {
@@ -64,15 +64,15 @@ export const DEFAULT_PARA: ParaProps = {
   borders: false,
 };
 
-export function parseThemeFonts(themeXml: string | undefined, parse: XmlParser): ThemeFonts {
+export function parseThemeFonts(themeXml: string | undefined): ThemeFonts {
   if (!themeXml) return {};
-  const doc = parse(themeXml);
+  const root = parseXml(themeXml);
   const out: ThemeFonts = {};
   const pick = (tag: "minorFont" | "majorFont") => {
-    const el = descendants(doc.documentElement, NS.a, tag)[0];
+    const el = descendants(root, NS.a, tag)[0];
     if (!el) return undefined;
     const latin = descendants(el, NS.a, "latin")[0];
-    return latin?.getAttribute("typeface") || undefined;
+    return (latin && attr(latin, "typeface")) || undefined;
   };
   out.minor = pick("minorFont");
   out.major = pick("majorFont");
@@ -92,9 +92,9 @@ export class StyleSheetImpl implements StyleSheet {
   docRun: RunProps = { ...DEFAULT_RUN };
   docPara: ParaProps = { ...DEFAULT_PARA };
 
-  constructor(stylesXml: string | undefined, theme: ThemeFonts, parse: XmlParser) {
+  constructor(stylesXml: string | undefined, theme: ThemeFonts) {
     if (!stylesXml) return;
-    const root = parse(stylesXml).documentElement;
+    const root = parseXml(stylesXml);
     for (const el of kids(root)) {
       if (isW(el, "docDefaults")) {
         const rPrDef = firstW(el, "rPrDefault");
@@ -216,6 +216,6 @@ export class StyleSheetImpl implements StyleSheet {
 }
 
 /** Empty style sheet used when no OOXML is available. */
-export function emptyStyleSheet(parse: XmlParser): StyleSheetImpl {
-  return new StyleSheetImpl(undefined, {}, parse);
+export function emptyStyleSheet(): StyleSheetImpl {
+  return new StyleSheetImpl(undefined, {});
 }

@@ -4,7 +4,7 @@ import { alignSequences, buildDocModel } from "../src/core/model";
 import { partsFromFlatOpc } from "../src/core/ooxml/package";
 import { builtInKeyFromName, displayNameForBuiltIn, StyleSheetImpl } from "../src/core/ooxml/styles";
 import { parseThemeFonts } from "../src/core/ooxml/styles";
-import { modelFromXml, parseXml } from "./helpers/docx";
+import { modelFromXml } from "./helpers/docx";
 import { caption, complexField, figure, h, p, pageBreak, run, simpleField, STYLES_XML, table, textbox, THEME_XML } from "./helpers/xml";
 
 describe("flat OPC package", () => {
@@ -24,7 +24,7 @@ describe("flat OPC package", () => {
 });
 
 describe("styles", () => {
-  const sheet = new StyleSheetImpl(STYLES_XML, parseThemeFonts(THEME_XML, parseXml), parseXml);
+  const sheet = new StyleSheetImpl(STYLES_XML, parseThemeFonts(THEME_XML));
   test("built-in keys and display names are language independent", () => {
     expect(builtInKeyFromName("heading 1")).toBe("Heading1");
     expect(builtInKeyFromName("TOC Heading")).toBe("TocHeading");
@@ -114,7 +114,6 @@ describe("alignment with Word's paragraph list", () => {
     ]);
     const m = buildDocModel({
       parts,
-      parseXml,
       api: [
         { text: "Einleitung", style: "Überschrift 1", styleBuiltIn: "Heading1", uid: "u1" },
         { text: "Text", style: "Standard", styleBuiltIn: "Normal", uid: "u2" },
@@ -128,7 +127,6 @@ describe("alignment with Word's paragraph list", () => {
   test("without OOXML, headings still come from the API", () => {
     const m = buildDocModel({
       parts: new Map(),
-      parseXml,
       api: [
         { text: "A", style: "Heading 1", styleBuiltIn: "Heading1" },
         { text: "B", style: "Heading 3", styleBuiltIn: "Heading3" },

@@ -184,7 +184,11 @@ export function directFormattingDiffs(
   if (!o.ignoreSuperSubscript) keys.push("vertAlign");
 
   const visibleRuns = p.runs.filter((r) => r.text.trim() !== "");
-  const totalWords = wordCount(visibleRuns.map((r) => r.text).join(""));
+  let totalWords = -1; // computed only when needed (most paragraphs have no emphasis span)
+  const total = () =>
+    totalWords >= 0
+      ? totalWords
+      : (totalWords = wordCount(visibleRuns.map((r) => r.text).join("")));
   for (const r of visibleRuns) {
     const style = styles.resolvedRun(p.styleId, r.charStyleId);
     for (const k of keys) {
@@ -202,7 +206,7 @@ export function directFormattingDiffs(
       if (spanLabel) {
         const words = wordCount(spanText);
         const flagged = o.emphasisWholeOnly
-          ? words >= totalWords
+          ? words >= total()
           : !o.ignoreEmphasis || words > o.emphasisMaxWords;
         if (flagged) add(k, spanLabel + (o.emphasisWholeOnly ? "" : ` (${words} words)`), spanText);
       }

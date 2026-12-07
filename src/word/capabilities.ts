@@ -8,7 +8,7 @@ export interface Capabilities {
   wordApi13: boolean;
   /** document.getStyles(): list of all styles for the style pickers. */
   styles: boolean;
-  /** paragraph.uniqueLocalId + document.getParagraphByUniqueLocalId(): robust navigation. */
+  /** paragraph.uniqueLocalId + document.getParagraphByUniqueLocalId(): robust navigation, and paragraph texts from body.text (fast check). */
   uniqueLocalId: boolean;
   /** document.onParagraphAdded/Changed/Deleted: auto re-check. */
   paragraphEvents: boolean;

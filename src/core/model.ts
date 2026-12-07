@@ -4,10 +4,9 @@
  *  - Word's own paragraph list (text, localised style names, uniqueLocalId), which defines
  *    the paragraph indices used for navigation.
  */
-import { walkDocument, OParagraph } from "./ooxml/document";
+import { walkDocument, OParagraph, OTable } from "./ooxml/document";
 import { PartMap, themePart } from "./ooxml/package";
 import { emptyStyleSheet, parseThemeFonts, StyleSheetImpl } from "./ooxml/styles";
-import { XmlParser } from "./ooxml/xml";
 import { normText } from "./text";
 import { DocModel, ParagraphInfo, TableInfo } from "./types";
 
@@ -25,8 +24,42 @@ export interface ApiParagraph {
 
 export interface BuildInput {
   parts: PartMap | null;
-  parseXml: XmlParser;
+  /** The parts already parsed with parseOoxml (so they aren't parsed twice). */
+  ooxml?: OoxmlDoc;
   api?: ApiParagraph[];
+  /** api[i] is known to belong to OOXML paragraph i (e.g. texts taken from splitBodyText): skip the alignment. */
+  aligned?: boolean;
+}
+
+/** The document XML, parsed: style sheet and body paragraphs/tables in body.paragraphs order. */
+export interface OoxmlDoc {
+  styles: StyleSheetImpl;
+  paragraphs: OParagraph[];
+  tables: OTable[];
+}
+
+/** Parses the document parts; null when there is no main document part. Throws on malformed XML. */
+export function parseOoxml(parts: PartMap): OoxmlDoc | null {
+  const docXml = parts.get("/word/document.xml");
+  if (!docXml) return null;
+  const theme = parseThemeFonts(themePart(parts));
+  const styles = new StyleSheetImpl(parts.get("/word/styles.xml"), theme);
+  return { styles, ...walkDocument(docXml, theme) };
+}
+
+/**
+ * body.getOoxml() ends with an extra empty paragraph that carries the final section properties:
+ * drop trailing empty paragraphs beyond the number of paragraphs Word reports.
+ */
+export function trimToCount(paras: OParagraph[], count: number): OParagraph[] {
+  let n = paras.length;
+  while (n > count && paras[n - 1].text === "" && paras[n - 1].drawings.length === 0) n--;
+  return n === paras.length ? paras : paras.slice(0, n);
+}
+
+/** Style id each OOXML paragraph uses (paragraphs without w:pStyle use the default paragraph style). */
+export function paragraphStyleId(ooxml: OoxmlDoc, p: OParagraph): string {
+  return p.styleId || ooxml.styles.defaultParagraphStyleId();
 }
 
 /**
@@ -70,33 +103,33 @@ export function alignSequences(a: string[], b: string[]): Int32Array {
 const HEADING_KEY = /^Heading([1-9])$/;
 
 export function buildDocModel(input: BuildInput): DocModel {
-  const { parts, parseXml, api } = input;
+  const { parts, api } = input;
   const notes: string[] = [];
   let styles: StyleSheetImpl;
   let oParas: OParagraph[] = [];
-  let oTables: ReturnType<typeof walkDocument>["tables"] = [];
+  let oTables: OTable[] = [];
   let ooxmlAvailable = false;
 
-  const docXml = parts?.get("/word/document.xml");
-  if (parts && docXml) {
+  let ooxml: OoxmlDoc | null = input.ooxml ?? null;
+  if (!ooxml && parts) {
     try {
-      const theme = parseThemeFonts(themePart(parts), parseXml);
-      styles = new StyleSheetImpl(parts.get("/word/styles.xml"), theme, parseXml);
-      const walked = walkDocument(docXml, parseXml, theme);
-      oParas = walked.paragraphs;
-      oTables = walked.tables;
-      ooxmlAvailable = true;
+      ooxml = parseOoxml(parts);
     } catch (e) {
       notes.push(
         "The document XML could not be analysed (" +
           (e as Error).message +
           "). Formatting checks were skipped."
       );
-      styles = emptyStyleSheet(parseXml);
     }
+  }
+  if (ooxml) {
+    styles = ooxml.styles;
+    oParas = ooxml.paragraphs;
+    oTables = ooxml.tables;
+    ooxmlAvailable = true;
   } else {
-    styles = emptyStyleSheet(parseXml);
-    if (parts !== null)
+    styles = emptyStyleSheet();
+    if (parts !== null && !notes.length)
       notes.push("The document XML was not available. Formatting checks were skipped.");
   }
 
@@ -104,18 +137,14 @@ export function buildDocModel(input: BuildInput): DocModel {
   const count = api ? api.length : oParas.length;
   const oFor: (OParagraph | undefined)[] = new Array(count);
   if (api && ooxmlAvailable) {
-    // body.getOoxml() ends with an extra empty paragraph that carries the final section properties.
-    while (
-      oParas.length > api.length &&
-      oParas[oParas.length - 1].text === "" &&
-      oParas[oParas.length - 1].drawings.length === 0
-    ) {
-      oParas = oParas.slice(0, -1);
-    }
-    const map = alignSequences(
-      api.map((p) => normText(p.text)),
-      oParas.map((p) => normText(p.text))
-    );
+    oParas = trimToCount(oParas, api.length);
+    const map =
+      input.aligned && oParas.length === api.length
+        ? Int32Array.from({ length: count }, (_, i) => i)
+        : alignSequences(
+            api.map((p) => normText(p.text)),
+            oParas.map((p) => normText(p.text))
+          );
     let unmapped = 0;
     for (let i = 0; i < count; i++) {
       oFor[i] = map[i] >= 0 ? oParas[map[i]] : undefined;
@@ -163,7 +192,7 @@ export function buildDocModel(input: BuildInput): DocModel {
 
     const text = a ? a.text : (o?.text ?? "");
     const drawings = o?.drawings ?? [];
-    const visible = text.replace(/[\s\f\v\u00a0]/g, "");
+    const visible = /\S/.test(text); // \s includes \f, \v and no-break spaces
     paragraphs.push({
       index: i,
       text,
@@ -183,10 +212,7 @@ export function buildDocModel(input: BuildInput): DocModel {
       sectionBreak: o?.sectionBreak ?? false,
       hasMath: o?.hasMath ?? false,
       isEmpty:
-        visible === "" &&
-        drawings.length === 0 &&
-        !(o?.hasMath ?? false) &&
-        !(o?.hasObject ?? false),
+        !visible && drawings.length === 0 && !(o?.hasMath ?? false) && !(o?.hasObject ?? false),
       uid: a?.uid,
     });
   }

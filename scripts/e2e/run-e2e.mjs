@@ -369,10 +369,25 @@ async function timeLongDocument(cdp, first, docPath) {
   check("long document has 100+ pages", pages >= 100, String(pages));
   check("document XML read from the .docx file (pictures skipped)", t.xmlSource === "file", t.xmlSource);
 
+  const sigFile = JSON.stringify(await cdp.eval(`${T}.signatures()`));
+  // Without WordApi 1.6 every paragraph's text and style are loaded instead of body.text: same issues.
+  await setCaps(cdp, { uniqueLocalId: false });
+  try {
+    const viaParagraphs = await runCheck(cdp);
+    const same = JSON.stringify(await cdp.eval(`${T}.signatures()`)) === sigFile;
+    perf[current].paragraphLoadMs = viaParagraphs.totalMs;
+    check(
+      "per-paragraph load (hosts without WordApi 1.6) finds the same issues",
+      same && viaParagraphs.timings.textSource === "paragraphs",
+      `${viaParagraphs.totalMs} ms (paragraphs ${viaParagraphs.timings.paragraphsMs} ms) vs ${median.totalMs} ms via body.text`
+    );
+  } finally {
+    await setCaps(cdp, { uniqueLocalId: true });
+  }
+
   // Fallback used when the file can't be read (older hosts): body.getOoxml() must give the same issues.
   await setCaps(cdp, { docxFile: false });
   try {
-    const sigFile = JSON.stringify(await cdp.eval(`${T}.signatures()`));
     const viaOoxml = await runCheck(cdp);
     const same = JSON.stringify(await cdp.eval(`${T}.signatures()`)) === sigFile;
     perf[current].ooxmlFallbackMs = viaOoxml.totalMs;
@@ -403,6 +418,7 @@ async function testDoc(doc, addinId) {
     const first = await runCheck(cdp);
     if (!check("check completed", first, first ? `${first.totalMs} ms, ${first.paragraphCount} paragraphs` : "no result")) return;
     check("Word and document XML paragraphs line up (no notes)", first.notes.length === 0, first.notes.join(" "));
+    check("paragraph texts taken from body.text (one string, not one property per paragraph)", first.timings.textSource === "body", first.timings.textSource);
     compareSignatures(await cdp.eval(`${T}.signatures()`), EXPECTED[doc]);
     await sleep(400); // let React render the finished state before the screenshot
     await capturePane(cdp, path.join(SHOTS, doc.replace(/\.docx$/, "") + "-issues.png"));

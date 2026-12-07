@@ -7,7 +7,11 @@
 import { PartMap } from "../core/ooxml/package";
 import { partsFromDocx, slicedReader } from "../core/ooxml/zip";
 
-const SLICE_SIZE = 1024 * 1024;
+/**
+ * Word writes document.xml first and styles/theme last, with the pictures in between: small slices
+ * skip the pictures (1 MB slices transferred 2 MB of a 69 MB photo-heavy thesis, 256 KB slices 0.5 MB).
+ */
+const SLICE_SIZE = 256 * 1024;
 
 async function inflateRaw(raw: Uint8Array): Promise<Uint8Array> {
   const stream = new Blob([raw as BlobPart])
@@ -36,7 +40,7 @@ function getSlice(file: Office.File, index: number): Promise<Uint8Array> {
         ? resolve(
             r.value.data instanceof Uint8Array
               ? r.value.data
-              : Uint8Array.from(r.value.data as number[])
+              : new Uint8Array(r.value.data as number[])
           )
         : reject(new Error(r.error.message))
     )

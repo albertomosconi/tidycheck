@@ -4,7 +4,7 @@ import { defaultConfig, exportConfig, importConfig, normalizeConfig } from "../s
 import { runRules } from "../src/core/engine";
 import { buildDocModel } from "../src/core/model";
 import { ALL_RULES } from "../src/core/rules";
-import { lint, modelFromXml, parseXml } from "./helpers/docx";
+import { lint, modelFromXml } from "./helpers/docx";
 import { empty, h, p, STYLES_XML } from "./helpers/xml";
 
 describe("engine", () => {
@@ -31,7 +31,7 @@ describe("engine", () => {
     expect(r.counts).toEqual({ error: 1, warning: 0, info: 0 });
   });
   test("rules needing OOXML are skipped (and listed) without it", () => {
-    const model = buildDocModel({ parts: new Map(), parseXml, api: [{ text: "A", style: "Heading 2", styleBuiltIn: "Heading2" }] });
+    const model = buildDocModel({ parts: new Map(), api: [{ text: "A", style: "Heading 2", styleBuiltIn: "Heading2" }] });
     const r = lint(model);
     expect(r.issues.map((i) => i.ruleId)).toEqual(["heading-first-level"]);
     expect(r.skipped.map((s) => s.ruleId)).toContain("caption-missing");

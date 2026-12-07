@@ -14,14 +14,17 @@ import {
 import { parseParaProps, parseRunProps, ThemeFonts } from "./props";
 import {
   alternateContentChoice,
+  attr,
   descendants,
   firstW,
   isNs,
   isW,
   kids,
   NS,
+  parseXml,
+  textContent,
   wAttr,
-  XmlParser,
+  XmlElement,
 } from "./xml";
 
 export interface OParagraph {
@@ -39,6 +42,10 @@ export interface OParagraph {
   hasObject: boolean;
   inTable: boolean;
   tableIndex: number | null;
+  /** Table nesting depth (0 = not in a table). */
+  tableDepth: number;
+  /** In a table: 1 = last paragraph of its cell, 2 = last paragraph of its row's last cell, else 0. */
+  cellEnd: 0 | 1 | 2;
 }
 
 export interface OTable {
@@ -106,11 +113,11 @@ class Walker {
 
   constructor(private theme: ThemeFonts) {}
 
-  walkBlocks(container: Element): void {
+  walkBlocks(container: XmlElement): void {
     this.walkBlockList(kids(container));
   }
 
-  private walkBlockList(list: Element[]): void {
+  private walkBlockList(list: XmlElement[]): void {
     for (const el of list) {
       if (isW(el, "p")) this.paragraph(el);
       else if (isW(el, "tbl")) this.table(el);
@@ -122,7 +129,7 @@ class Walker {
     }
   }
 
-  private table(tbl: Element): void {
+  private table(tbl: XmlElement): void {
     const top = this.tableDepth === 0;
     let tIndex = this.currentTable;
     if (top) {
@@ -144,7 +151,16 @@ class Walker {
     for (const tr of rows) {
       const cells = this.cellsOf(tr);
       if (top) t.cols = Math.max(t.cols, cells.length);
-      for (const tc of cells) this.walkBlocks(tc);
+      let last: OParagraph | undefined;
+      for (const tc of cells) {
+        const before = this.paragraphs.length;
+        this.walkBlocks(tc);
+        if (this.paragraphs.length > before) {
+          last = this.paragraphs[this.paragraphs.length - 1];
+          last.cellEnd = 1;
+        }
+      }
+      if (last) last.cellEnd = 2;
     }
     this.tableDepth--;
     if (top) {
@@ -158,8 +174,8 @@ class Walker {
     }
   }
 
-  private rowsOf(tbl: Element): Element[] {
-    const out: Element[] = [];
+  private rowsOf(tbl: XmlElement): XmlElement[] {
+    const out: XmlElement[] = [];
     for (const el of kids(tbl)) {
       if (isW(el, "tr")) out.push(el);
       else if (isW(el, "sdt") || isW(el, "customXml")) {
@@ -170,8 +186,8 @@ class Walker {
     return out;
   }
 
-  private cellsOf(tr: Element): Element[] {
-    const out: Element[] = [];
+  private cellsOf(tr: XmlElement): XmlElement[] {
+    const out: XmlElement[] = [];
     for (const el of kids(tr)) {
       if (isW(el, "tc")) out.push(el);
       else if (isW(el, "sdt") || isW(el, "customXml")) {
@@ -182,7 +198,7 @@ class Walker {
     return out;
   }
 
-  private paragraph(p: Element): void {
+  private paragraph(p: XmlElement): void {
     const pp = parseParaProps(firstW(p, "pPr"));
     this.cur = {
       text: "",
@@ -198,6 +214,8 @@ class Walker {
       hasObject: false,
       inTable: this.tableDepth > 0,
       tableIndex: this.tableDepth > 0 ? this.currentTable : null,
+      tableDepth: this.tableDepth,
+      cellEnd: 0,
     };
     this.textBuf = [];
     this.lastBreakOffset = 0;
@@ -222,14 +240,14 @@ class Walker {
     return this.fieldStack.some((f) => f.state === "result");
   }
 
-  private inline(container: Element): void {
+  private inline(container: XmlElement): void {
     this.inlineList(kids(container));
   }
 
-  private inlineList(list: Element[]): void {
+  private inlineList(list: XmlElement[]): void {
     for (const el of list) {
-      const ln = el.localName;
-      if (el.namespaceURI === NS.w || el.namespaceURI === NS.wStrict) {
+      const ln = el.name;
+      if (el.ns === NS.w || el.ns === NS.wStrict) {
         switch (ln) {
           case "r":
             this.run(el);
@@ -260,16 +278,16 @@ class Walker {
             // pPr, del, moveFrom, bookmarks, proofErr, commentRange* ...
             break;
         }
-      } else if (el.namespaceURI === NS.m && (ln === "oMath" || ln === "oMathPara")) {
+      } else if (el.ns === NS.m && (ln === "oMath" || ln === "oMathPara")) {
         this.cur.hasMath = true;
-        for (const t of descendants(el, NS.m, "t")) this.textBuf.push(t.textContent ?? "");
+        for (const t of descendants(el, NS.m, "t")) this.textBuf.push(textContent(t));
       } else if (isNs(el, NS.mc, "AlternateContent")) {
         this.inlineList(alternateContentChoice(el));
       }
     }
   }
 
-  private run(r: Element): void {
+  private run(r: XmlElement): void {
     const rPrEl = firstW(r, "rPr");
     const direct = parseRunProps(rPrEl, this.theme);
     let charStyleId: string | undefined;
@@ -294,13 +312,13 @@ class Walker {
       runText += s;
       this.textBuf.push(s);
     };
-    const process = (children: Element[]): void => {
+    const process = (children: XmlElement[]): void => {
       for (const el of children) {
-        const ln = el.localName;
-        if (el.namespaceURI === NS.w || el.namespaceURI === NS.wStrict) {
+        const ln = el.name;
+        if (el.ns === NS.w || el.ns === NS.wStrict) {
           switch (ln) {
             case "t":
-              pushText(el.textContent ?? "");
+              pushText(textContent(el));
               break;
             case "tab":
             case "ptab":
@@ -349,7 +367,7 @@ class Walker {
             }
             case "instrText": {
               const top = this.fieldStack[this.fieldStack.length - 1];
-              if (top?.info && top.state === "code") top.info.code += el.textContent ?? "";
+              if (top?.info && top.state === "code") top.info.code += textContent(el);
               break;
             }
             case "drawing": {
@@ -368,11 +386,11 @@ class Walker {
             case "object": {
               flush();
               const ole = descendants(el, NS.o, "OLEObject")[0];
-              const progId = ole?.getAttribute("ProgID") ?? "";
+              const progId = (ole && attr(ole, "ProgID")) ?? "";
               if (/^Equation/i.test(progId)) this.cur.hasMath = true;
               else {
                 const shape = descendants(el, NS.v, "shape")[0];
-                const size = vmlSize(shape?.getAttribute("style") ?? null);
+                const size = vmlSize(shape ? attr(shape, "style") : null);
                 this.cur.drawings.push({
                   kind: "ole",
                   floating: false,
@@ -398,7 +416,7 @@ class Walker {
   }
 }
 
-function textboxParagraphs(container: Element, theme: ThemeFonts): TextboxParagraph[] {
+function textboxParagraphs(container: XmlElement, theme: ThemeFonts): TextboxParagraph[] {
   const out: TextboxParagraph[] = [];
   for (const tx of descendants(container, NS.w, "txbxContent")) {
     const w = new Walker(theme);
@@ -410,17 +428,17 @@ function textboxParagraphs(container: Element, theme: ThemeFonts): TextboxParagr
   return out;
 }
 
-function parseDrawing(drawing: Element, theme: ThemeFonts): DrawingInfo | null {
+function parseDrawing(drawing: XmlElement, theme: ThemeFonts): DrawingInfo | null {
   const container = kids(drawing).find(
-    (k) => k.namespaceURI === NS.wp && (k.localName === "inline" || k.localName === "anchor")
+    (k) => k.ns === NS.wp && (k.name === "inline" || k.name === "anchor")
   );
   if (!container) return null;
-  const floating = container.localName === "anchor";
+  const floating = container.name === "anchor";
   const extent = kids(container).find((k) => isNs(k, NS.wp, "extent"));
-  const cx = extent ? parseInt(extent.getAttribute("cx") ?? "", 10) : NaN;
-  const cy = extent ? parseInt(extent.getAttribute("cy") ?? "", 10) : NaN;
+  const cx = extent ? parseInt(attr(extent, "cx") ?? "", 10) : NaN;
+  const cy = extent ? parseInt(attr(extent, "cy") ?? "", 10) : NaN;
   const gd = descendants(container, NS.a, "graphicData")[0];
-  const uri = gd?.getAttribute("uri") ?? "";
+  const uri = (gd && attr(gd, "uri")) ?? "";
   let kind: DrawingKind = URI_KIND[uri] ?? "other";
   const hasPic = descendants(container, NS.pic, "pic").length > 0;
   const textboxTexts = textboxParagraphs(container, theme);
@@ -444,12 +462,12 @@ function parseDrawing(drawing: Element, theme: ThemeFonts): DrawingInfo | null {
   };
 }
 
-function parseVml(pict: Element, theme: ThemeFonts): DrawingInfo | null {
+function parseVml(pict: XmlElement, theme: ThemeFonts): DrawingInfo | null {
   const shapes = [...descendants(pict, NS.v, "shape"), ...descendants(pict, NS.v, "rect")];
   const group = descendants(pict, NS.v, "group")[0];
   const top = group ?? shapes[0];
   if (!top) return null;
-  const style = top.getAttribute("style");
+  const style = attr(top, "style");
   const floating = !!style && /position\s*:\s*absolute/i.test(style);
   const size = vmlSize(style);
   const hasImage = descendants(pict, NS.v, "imagedata").length > 0;
@@ -466,11 +484,9 @@ function parseVml(pict: Element, theme: ThemeFonts): DrawingInfo | null {
 
 export function walkDocument(
   docXml: string,
-  parse: XmlParser,
   theme: ThemeFonts
 ): { paragraphs: OParagraph[]; tables: OTable[] } {
-  const doc = parse(docXml);
-  const root = doc.documentElement;
+  const root = parseXml(docXml);
   const body = kids(root).find((k) => isW(k, "body"));
   const w = new Walker(theme);
   if (body) w.walkBlocks(body);

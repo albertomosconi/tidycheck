@@ -1,8 +1,8 @@
 /** Parsing of w:rPr / w:pPr into normalised property objects. */
 import { Alignment, ParaProps, RunProps } from "../types";
-import { firstW, isW, kids, wAttr } from "./xml";
+import { firstW, isW, kids, wAttr, XmlElement } from "./xml";
 
-function toggle(el: Element): boolean {
+function toggle(el: XmlElement): boolean {
   const v = wAttr(el, "val");
   if (v === null) return true;
   return !(v === "0" || v === "false" || v === "off");
@@ -19,11 +19,11 @@ export interface ThemeFonts {
   major?: string;
 }
 
-export function parseRunProps(rPr: Element | undefined, theme?: ThemeFonts): RunProps {
+export function parseRunProps(rPr: XmlElement | undefined, theme?: ThemeFonts): RunProps {
   const p: RunProps = {};
   if (!rPr) return p;
   for (const el of kids(rPr)) {
-    switch (el.localName) {
+    switch (el.name) {
       case "rFonts": {
         if (!isW(el, "rFonts")) break;
         const themeRef = wAttr(el, "asciiTheme") ?? wAttr(el, "hAnsiTheme");
@@ -119,12 +119,12 @@ export interface ParsedParaProps {
   sectionBreak: boolean;
 }
 
-export function parseParaProps(pPr: Element | undefined): ParsedParaProps {
+export function parseParaProps(pPr: XmlElement | undefined): ParsedParaProps {
   const out: ParsedParaProps = { props: {}, sectionBreak: false };
   if (!pPr) return out;
   const p = out.props;
   for (const el of kids(pPr)) {
-    switch (el.localName) {
+    switch (el.name) {
       case "pStyle":
         out.styleId = wAttr(el, "val") ?? undefined;
         break;

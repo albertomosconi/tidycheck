@@ -2,7 +2,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
-import { DOMParser } from "@xmldom/xmldom";
 import { defaultConfig, LinterConfig } from "../../src/core/config";
 import { runRules } from "../../src/core/engine";
 import { buildDocModel } from "../../src/core/model";
@@ -11,10 +10,6 @@ import { ALL_RULES } from "../../src/core/rules";
 import { DocModel } from "../../src/core/types";
 
 export const DOCS_DIR = path.resolve(__dirname, "../docs");
-
-export function parseXml(xml: string): Document {
-  return new DOMParser().parseFromString(xml, "text/xml") as unknown as Document;
-}
 
 export async function loadDocxParts(file: string): Promise<PartMap> {
   const zip = await JSZip.loadAsync(fs.readFileSync(file));
@@ -28,11 +23,11 @@ export async function loadDocxParts(file: string): Promise<PartMap> {
 }
 
 export async function modelFromDocx(file: string): Promise<DocModel> {
-  return buildDocModel({ parts: await loadDocxParts(file), parseXml });
+  return buildDocModel({ parts: await loadDocxParts(file) });
 }
 
-/** Model from a document.xml body fragment (wrapped automatically) and optional styles.xml / theme. */
-export function modelFromXml(bodyXml: string, stylesXml?: string, themeXml?: string): DocModel {
+/** Parts from a document.xml body fragment (wrapped automatically) and optional styles.xml / theme. */
+export function partsFromXml(bodyXml: string, stylesXml?: string, themeXml?: string): PartMap {
   const parts: PartMap = new Map();
   parts.set(
     "/word/document.xml",
@@ -48,7 +43,12 @@ export function modelFromXml(bodyXml: string, stylesXml?: string, themeXml?: str
   );
   if (stylesXml) parts.set("/word/styles.xml", stylesXml);
   if (themeXml) parts.set("/word/theme/theme1.xml", themeXml);
-  return buildDocModel({ parts, parseXml });
+  return parts;
+}
+
+/** Model from a document.xml body fragment (wrapped automatically) and optional styles.xml / theme. */
+export function modelFromXml(bodyXml: string, stylesXml?: string, themeXml?: string): DocModel {
+  return buildDocModel({ parts: partsFromXml(bodyXml, stylesXml, themeXml) });
 }
 
 export function lint(model: DocModel, config: LinterConfig = defaultConfig(ALL_RULES)) {
