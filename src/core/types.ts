@@ -2,6 +2,7 @@
  * Core, host-independent types. Nothing in src/core may import Office.js, so the
  * rule logic can be unit-tested in Node without Word.
  */
+import type { Msg } from "../i18n/msg";
 
 export type Severity = "error" | "warning" | "info";
 export const SEVERITIES: Severity[] = ["error", "warning", "info"];
@@ -169,41 +170,22 @@ export interface DocModel {
   /** False when the document XML could not be read/mapped; rules needing it are then skipped. */
   ooxmlAvailable: boolean;
   /** Non-fatal problems found while building the model (shown to the user). */
-  notes: string[];
+  notes: Msg[];
 }
 
 /* ------------------------------------------------------------------ rules */
 
 export type RuleCategory = "headings" | "captions" | "styles";
 
-export const CATEGORY_LABELS: Record<RuleCategory, string> = {
-  headings: "Headings",
-  captions: "Figures, tables & captions",
-  styles: "Styles & formatting",
-};
-
+/** A rule option. Its label, help and choice labels are in the dictionaries (src/i18n), by rule id and key. */
 export type OptionDef =
-  | { key: string; label: string; help?: string; type: "boolean" }
-  | {
-      key: string;
-      label: string;
-      help?: string;
-      type: "number";
-      min?: number;
-      max?: number;
-      step?: number;
-    }
-  | {
-      key: string;
-      label: string;
-      help?: string;
-      type: "select";
-      choices: { value: string; label: string }[];
-    }
-  | { key: string; label: string; help?: string; type: "text" }
-  | { key: string; label: string; help?: string; type: "textList" }
-  | { key: string; label: string; help?: string; type: "style"; styleType?: StyleType }
-  | { key: string; label: string; help?: string; type: "styleList"; styleType?: StyleType };
+  | { key: string; type: "boolean" }
+  | { key: string; type: "number"; min?: number; max?: number; step?: number }
+  | { key: string; type: "select"; choices: string[] }
+  | { key: string; type: "text" }
+  | { key: string; type: "textList" }
+  | { key: string; type: "style"; styleType?: StyleType }
+  | { key: string; type: "styleList"; styleType?: StyleType };
 
 export type OptionValues = Record<string, unknown>;
 
@@ -221,9 +203,10 @@ export type IssueKind = "paragraph" | "table" | "figure";
 /** What a rule returns. The engine adds id, severity and navigation data. */
 export interface RawIssue {
   paragraphIndex: number;
-  message: string;
+  /** Also identifies the issue (its English rendering is part of the issue id). */
+  message: Msg;
   /** Short text shown under the message; defaults to the start of the paragraph. */
-  snippet?: string;
+  snippet?: Msg | string;
   /** Text inside the paragraph to select when navigating (falls back to the whole paragraph). */
   highlightText?: string;
   kind?: IssueKind;
@@ -237,10 +220,9 @@ export interface RuleContext<O extends OptionValues = OptionValues> {
   shared: SharedAnalysis;
 }
 
+/** A check. Its name, description and option labels are in the dictionaries (src/i18n), by id. */
 export interface Rule<O extends OptionValues = OptionValues> {
   id: string;
-  name: string;
-  description: string;
   category: RuleCategory;
   defaultSeverity: Severity;
   defaultEnabled: boolean;
@@ -268,8 +250,8 @@ export interface Issue {
   id: string;
   ruleId: string;
   severity: Severity;
-  message: string;
-  snippet: string;
+  message: Msg;
+  snippet: Msg | string;
   target: IssueTarget;
 }
 

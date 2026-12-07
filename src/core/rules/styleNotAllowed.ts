@@ -1,3 +1,4 @@
+import { msg } from "../../i18n/msg";
 import { matchesStyleRef } from "../analysis";
 import { RawIssue, Rule } from "../types";
 
@@ -31,23 +32,14 @@ export const DEFAULT_ALLOWED_STYLES = [
 /** Paragraphs whose style is not on the allowed list. */
 export const styleNotAllowed: Rule<Options> = {
   id: "style-not-allowed",
-  name: "Style not allowed",
-  description:
-    "A paragraph uses a style that is not on your list of allowed styles (e.g. styles pasted in from other documents).",
   category: "styles",
   defaultSeverity: "info",
   defaultEnabled: true,
   defaultOptions: { allowedStyles: DEFAULT_ALLOWED_STYLES, ignoreEmpty: true, ignoreTables: false },
   optionDefs: [
-    {
-      key: "allowedStyles",
-      label: "Allowed paragraph styles",
-      help: "Tick the styles that may be used. Styles marked “in use” appear in this document.",
-      type: "styleList",
-      styleType: "paragraph",
-    },
-    { key: "ignoreEmpty", label: "Ignore empty paragraphs", type: "boolean" },
-    { key: "ignoreTables", label: "Ignore text inside tables", type: "boolean" },
+    { key: "allowedStyles", type: "styleList", styleType: "paragraph" },
+    { key: "ignoreEmpty", type: "boolean" },
+    { key: "ignoreTables", type: "boolean" },
   ],
   requiresOoxml: false,
   run({ model, options }) {
@@ -65,7 +57,7 @@ export const styleNotAllowed: Rule<Options> = {
       if (!ok) {
         issues.push({
           paragraphIndex: p.index,
-          message: `Style “${p.styleName}” is not on the list of allowed styles.`,
+          message: msg("styleNotAllowed", { style: p.styleName }),
         });
       }
     }

@@ -6,6 +6,7 @@ import { defaultConfig, exportConfig, importConfig, LinterConfig } from "../core
 import { EngineResult, runRules } from "../core/engine";
 import { ALL_RULES } from "../core/rules";
 import { Issue } from "../core/types";
+import { Lang, LangPref, Msg, msg, resolveLang } from "../i18n";
 import { Capabilities, detectCapabilities } from "../word/capabilities";
 import { ChangeWatcher } from "../word/changeWatcher";
 import { DocStyle, extractModel, ExtractTimings, loadDocumentStyles } from "../word/extract";
@@ -17,6 +18,7 @@ import {
   saveConfig,
   saveIgnored,
 } from "../word/settingsStore";
+import { loadLangPref, saveLangPref, systemLanguages, wordLanguage } from "./language";
 
 export interface CheckResult extends EngineResult {
   timings: ExtractTimings;
@@ -30,7 +32,7 @@ export interface CheckResult extends EngineResult {
 
 export interface Notice {
   intent: "info" | "warning" | "error" | "success";
-  text: string;
+  text: Msg | string;
 }
 
 export interface LinterState {
@@ -45,6 +47,10 @@ export interface LinterState {
   activeIssueId: string | null;
   docStyles: DocStyle[] | null;
   saveState: "saved" | "saving" | "error";
+  /** Language of the panel, the user's choice, and what "auto" resolves to (Word's, else the system's). */
+  lang: Lang;
+  langPref: LangPref;
+  autoLang: Lang;
 }
 
 export interface StyleOption {
@@ -65,6 +71,8 @@ export class LinterController {
   constructor() {
     const caps = detectCapabilities();
     const { config, fromDocument } = loadConfig(ALL_RULES);
+    const langPref = loadLangPref();
+    const autoLang = resolveLang("auto", wordLanguage(), systemLanguages());
     if (!caps.paragraphEvents) config.autoRecheck = false;
     this.state = {
       caps,
@@ -73,15 +81,13 @@ export class LinterController {
       ignored: loadIgnored(),
       result: null,
       running: false,
-      notice: caps.wordApi13
-        ? null
-        : {
-            intent: "error",
-            text: "This version of Word is too old for TidyCheck (Word API 1.3 is required).",
-          },
+      notice: caps.wordApi13 ? null : { intent: "error", text: msg("wordTooOld") },
       activeIssueId: null,
       docStyles: null,
       saveState: "saved",
+      lang: langPref === "auto" ? autoLang : langPref,
+      langPref,
+      autoLang,
     };
     this.watcher = new ChangeWatcher(caps, () => void this.runCheck({ auto: true }));
   }
@@ -104,6 +110,20 @@ export class LinterController {
   private set(patch: Partial<LinterState>): void {
     this.state = { ...this.state, ...patch };
     this.listeners.forEach((l) => l());
+  }
+
+  /* ------------------------------------------------------------- language */
+
+  setLanguage(pref: LangPref): void {
+    saveLangPref(pref);
+    this.set({ langPref: pref, lang: pref === "auto" ? this.state.autoLang : pref });
+  }
+
+  /** The system language changed (Word's own language only changes on restart). */
+  refreshAutoLanguage(): void {
+    const autoLang = resolveLang("auto", wordLanguage(), systemLanguages());
+    if (autoLang === this.state.autoLang) return;
+    this.set({ autoLang, lang: this.state.langPref === "auto" ? autoLang : this.state.lang });
   }
 
   /* --------------------------------------------------------------- checks */
@@ -136,7 +156,7 @@ export class LinterController {
     } catch (e) {
       this.set({
         running: false,
-        notice: { intent: "error", text: "The check failed: " + (e as Error).message },
+        notice: { intent: "error", text: msg("checkFailed", { error: (e as Error).message }) },
       });
       return null;
     } finally {
@@ -149,7 +169,7 @@ export class LinterController {
 
   async navigate(issueId: string): Promise<NavResult> {
     const issue = this.state.result?.issues.find((i) => i.id === issueId);
-    if (!issue) return { status: "error", message: "Unknown issue" };
+    if (!issue) return { status: "error", message: msg("navUnknownIssue") };
     this.set({ activeIssueId: issueId });
     const res = await navigateTo(issue.target, this.state.caps);
     if (res.status === "moved" && res.index !== undefined && this.state.result) {
@@ -215,9 +235,7 @@ export class LinterController {
     const cfg = importConfig(json, ALL_RULES);
     if (!this.state.caps.paragraphEvents) cfg.autoRecheck = false;
     this.updateConfig(cfg);
-    this.set({
-      notice: { intent: "success", text: "Configuration imported and saved in this document." },
-    });
+    this.set({ notice: { intent: "success", text: msg("configImported") } });
   }
 
   /** Style choices for pickers: document styles (WordApi 1.5) + styles seen in the last check. */

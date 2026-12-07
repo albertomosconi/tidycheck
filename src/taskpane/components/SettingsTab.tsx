@@ -8,6 +8,7 @@ import {
   Caption1,
   Divider,
   Dropdown,
+  Field,
   makeStyles,
   Option,
   Subtitle2,
@@ -19,8 +20,10 @@ import {
 import { ArrowDownload16Regular, ArrowCounterclockwise16Regular, ArrowUpload16Regular, Copy16Regular } from "@fluentui/react-icons";
 import { CONVENTION_DEFS, LinterConfig } from "../../core/config";
 import { ALL_RULES } from "../../core/rules";
-import { CATEGORY_LABELS, RuleCategory, Severity } from "../../core/types";
+import { RuleCategory, Severity } from "../../core/types";
+import { DICTS, LangPref, LANGS, Msg, MsgError } from "../../i18n";
 import { LinterController, LinterState } from "../controller";
+import { useI18n } from "../i18n";
 import { OptionField } from "./OptionField";
 
 const useStyles = makeStyles({
@@ -42,7 +45,8 @@ const useStyles = makeStyles({
   hidden: { display: "none" },
 });
 
-const SEVERITY_TEXT: Record<Severity, string> = { error: "Error", warning: "Warning", info: "Info" };
+/** Feedback of the export/import buttons: a fixed text, or an import error. */
+type ShareMsg = { text: "imported" | "downloadHint" | "copied" | "copyFailed" } | { error: Msg | string };
 
 function copyText(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text).catch(() => legacyCopy(text));
@@ -66,12 +70,14 @@ interface Props {
 
 export function SettingsTab({ controller, state }: Props) {
   const s = useStyles();
+  const { t, m, rule: ruleText, option } = useI18n();
+  const { ui } = t;
   const { config, caps } = state;
   const styleOptions = React.useMemo(() => controller.styleOptions(), [controller, state.result, state.docStyles]);
   const fileInput = React.useRef<HTMLInputElement>(null);
   const [pasted, setPasted] = React.useState("");
   const [showJson, setShowJson] = React.useState(false);
-  const [shareMsg, setShareMsg] = React.useState<string | null>(null);
+  const [shareMsg, setShareMsg] = React.useState<ShareMsg | null>(null);
 
   const update = (fn: (c: LinterConfig) => void) => {
     const next: LinterConfig = JSON.parse(JSON.stringify(config));
@@ -82,10 +88,10 @@ export function SettingsTab({ controller, state }: Props) {
   const doImport = (json: string) => {
     try {
       controller.importConfigJson(json);
-      setShareMsg("Imported.");
+      setShareMsg({ text: "imported" });
       setPasted("");
     } catch (e) {
-      setShareMsg((e as Error).message);
+      setShareMsg({ error: e instanceof MsgError ? e.msg : (e as Error).message });
     }
   };
 
@@ -99,40 +105,58 @@ export function SettingsTab({ controller, state }: Props) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    setShareMsg("If no download appeared, use “Copy” and paste the text into a file named tidycheck-config.json.");
+    setShareMsg({ text: "downloadHint" });
   };
 
   const categories: RuleCategory[] = ["headings", "captions", "styles"];
+  const langLabel = (pref: LangPref) =>
+    pref === "auto" ? ui.languageAuto(DICTS[state.autoLang].langName) : DICTS[pref].langName;
 
   return (
     <div className={s.root}>
       <div className={s.section}>
-        <Subtitle2>General</Subtitle2>
+        <Subtitle2>{ui.general}</Subtitle2>
+        <Field label={ui.language} hint={ui.languageHint} size="small">
+          <Dropdown
+            size="small"
+            value={langLabel(state.langPref)}
+            selectedOptions={[state.langPref]}
+            onOptionSelect={(_, d) => d.optionValue && controller.setLanguage(d.optionValue as LangPref)}
+            data-testid="language"
+          >
+            {(["auto", ...LANGS] as LangPref[]).map((pref) => (
+              <Option key={pref} value={pref}>
+                {langLabel(pref)}
+              </Option>
+            ))}
+          </Dropdown>
+        </Field>
         <Switch
           checked={config.autoRecheck}
           disabled={!caps.paragraphEvents}
-          label="Re-check automatically when the document changes"
+          label={ui.autoRecheck}
           onChange={(_, d) => update((c) => (c.autoRecheck = d.checked))}
         />
         {!caps.paragraphEvents && (
-          <Caption1 className={s.desc}>Not available in this version of Word (needs Word API 1.6).</Caption1>
+          <Caption1 className={s.desc}>{ui.autoRecheckUnavailable}</Caption1>
         )}
         <span className={s.status}>
           {state.saveState === "saving"
-            ? "Saving…"
+            ? ui.saving
             : state.saveState === "error"
-              ? "Could not save settings in the document."
-              : "Settings are stored inside this document (saved with the file)."}
+              ? ui.saveError
+              : ui.savedInDocument}
         </span>
       </div>
 
       <Divider />
       <div className={s.section}>
-        <Subtitle2>Document conventions</Subtitle2>
+        <Subtitle2>{ui.documentConventions}</Subtitle2>
         {CONVENTION_DEFS.map((def) => (
           <OptionField
             key={def.key}
             def={def}
+            text={option(null, def.key)}
             value={(config.conventions as unknown as Record<string, unknown>)[def.key]}
             styleOptions={styleOptions}
             onChange={(v) => update((c) => ((c.conventions as unknown as Record<string, unknown>)[def.key] = v))}
@@ -143,44 +167,46 @@ export function SettingsTab({ controller, state }: Props) {
       {categories.map((cat) => (
         <div className={s.section} key={cat}>
           <Divider />
-          <Subtitle2>{CATEGORY_LABELS[cat]}</Subtitle2>
+          <Subtitle2>{t.categories[cat]}</Subtitle2>
           {ALL_RULES.filter((r) => r.category === cat).map((rule) => {
             const rc = config.rules[rule.id];
+            const text = ruleText(rule.id);
             return (
               <div className={s.rule} key={rule.id} data-testid={`rule-${rule.id}`}>
                 <div className={s.ruleTop}>
                   <Switch
                     checked={rc.enabled}
-                    label={<Text weight="semibold">{rule.name}</Text>}
+                    label={<Text weight="semibold">{text.name}</Text>}
                     onChange={(_, d) => update((c) => (c.rules[rule.id].enabled = d.checked))}
                   />
                   <Dropdown
                     size="small"
                     style={{ minWidth: "96px" }}
-                    aria-label={`Severity for ${rule.name}`}
-                    value={SEVERITY_TEXT[rc.severity]}
+                    aria-label={ui.severityFor(text.name)}
+                    value={t.severity[rc.severity]}
                     selectedOptions={[rc.severity]}
                     disabled={!rc.enabled}
                     onOptionSelect={(_, d) => d.optionValue && update((c) => (c.rules[rule.id].severity = d.optionValue as Severity))}
                   >
                     {(["error", "warning", "info"] as Severity[]).map((sev) => (
                       <Option key={sev} value={sev}>
-                        {SEVERITY_TEXT[sev]}
+                        {t.severity[sev]}
                       </Option>
                     ))}
                   </Dropdown>
                 </div>
-                <Caption1 className={s.desc}>{rule.description}</Caption1>
+                <Caption1 className={s.desc}>{text.description}</Caption1>
                 {rule.optionDefs.length > 0 && rc.enabled && (
                   <Accordion collapsible>
                     <AccordionItem value="o">
-                      <AccordionHeader size="small">Options</AccordionHeader>
+                      <AccordionHeader size="small">{ui.options}</AccordionHeader>
                       <AccordionPanel>
                         <div className={s.options}>
                           {rule.optionDefs.map((def) => (
                             <OptionField
                               key={def.key}
                               def={def}
+                              text={option(rule.id, def.key)}
                               value={rc.options[def.key] ?? rule.defaultOptions[def.key]}
                               styleOptions={styleOptions}
                               onChange={(v) => update((c) => (c.rules[rule.id].options[def.key] = v))}
@@ -199,30 +225,28 @@ export function SettingsTab({ controller, state }: Props) {
 
       <Divider />
       <div className={s.section}>
-        <Subtitle2>Reuse this configuration</Subtitle2>
-        <Caption1 className={s.desc}>
-          Export the settings to a file and import them into another document.
-        </Caption1>
+        <Subtitle2>{ui.reuse}</Subtitle2>
+        <Caption1 className={s.desc}>{ui.reuseHint}</Caption1>
         <div className={s.row}>
           <Button size="small" icon={<ArrowDownload16Regular />} onClick={download}>
-            Export
+            {ui.export}
           </Button>
           <Button
             size="small"
             icon={<Copy16Regular />}
             onClick={() =>
               copyText(controller.exportConfigJson())
-                .then(() => setShareMsg("Configuration copied to the clipboard."))
+                .then(() => setShareMsg({ text: "copied" }))
                 .catch(() => {
                   setShowJson(true);
-                  setShareMsg("Copy failed – select the text below and press Ctrl+C.");
+                  setShareMsg({ text: "copyFailed" });
                 })
             }
           >
-            Copy
+            {ui.copy}
           </Button>
           <Button size="small" icon={<ArrowUpload16Regular />} onClick={() => fileInput.current?.click()}>
-            Import file
+            {ui.importFile}
           </Button>
           <input
             ref={fileInput}
@@ -236,35 +260,39 @@ export function SettingsTab({ controller, state }: Props) {
             }}
           />
           <Button size="small" appearance="subtle" onClick={() => setShowJson(!showJson)}>
-            {showJson ? "Hide text" : "Show / paste text"}
+            {showJson ? ui.hideText : ui.showText}
           </Button>
         </div>
         {showJson && (
           <>
             <Textarea readOnly value={controller.exportConfigJson()} resize="vertical" rows={6} />
             <Textarea
-              placeholder="Paste a configuration here…"
+              placeholder={ui.pastePlaceholder}
               value={pasted}
               onChange={(_, d) => setPasted(d.value)}
               rows={4}
             />
             <Button size="small" disabled={!pasted.trim()} onClick={() => doImport(pasted)}>
-              Import pasted text
+              {ui.importPasted}
             </Button>
           </>
         )}
-        {shareMsg && <Caption1>{shareMsg}</Caption1>}
+        {shareMsg && <Caption1>{"text" in shareMsg ? ui[shareMsg.text] : m(shareMsg.error)}</Caption1>}
         <div className={s.row}>
           <Button size="small" appearance="subtle" icon={<ArrowCounterclockwise16Regular />} onClick={() => void controller.resetConfig()}>
-            Reset to defaults
+            {ui.resetDefaults}
           </Button>
         </div>
       </div>
 
       <Caption1 className={s.desc}>
-        Word: {caps.host} · optional features: styles list {caps.styles ? "yes" : "no"}, stable paragraph ids{" "}
-        {caps.uniqueLocalId ? "yes" : "no"}, change events {caps.paragraphEvents ? "yes" : "no"}, fast file reading{" "}
-        {caps.docxFile ? "yes" : "no"}
+        {ui.capabilities({
+          host: caps.host,
+          styles: caps.styles,
+          ids: caps.uniqueLocalId,
+          events: caps.paragraphEvents,
+          file: caps.docxFile,
+        })}
       </Caption1>
     </div>
   );

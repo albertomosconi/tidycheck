@@ -27,6 +27,7 @@ import {
 import { ALL_RULES } from "../../core/rules";
 import { Issue, Severity } from "../../core/types";
 import { LinterController, LinterState } from "../controller";
+import { useI18n } from "../i18n";
 
 const PAGE = 50;
 
@@ -70,12 +71,6 @@ export function SeverityIcon({ severity }: { severity: Severity }) {
   return <Info16Filled primaryFill={tokens.colorBrandForeground1} />;
 }
 
-const SEVERITY_LABEL: Record<Severity, [string, string]> = {
-  error: ["error", "errors"],
-  warning: ["warning", "warnings"],
-  info: ["info", "info"],
-};
-
 interface Props {
   controller: LinterController;
   state: LinterState;
@@ -83,6 +78,8 @@ interface Props {
 
 export function IssuesTab({ controller, state }: Props) {
   const s = useStyles();
+  const { t, m, rule: ruleText } = useI18n();
+  const { ui } = t;
   const [filter, setFilter] = React.useState<Record<Severity, boolean>>({ error: true, warning: true, info: true });
   const [showIgnored, setShowIgnored] = React.useState(false);
   const [limits, setLimits] = React.useState<Record<string, number>>({});
@@ -130,29 +127,28 @@ export function IssuesTab({ controller, state }: Props) {
           onClick={() => void controller.runCheck()}
           data-testid="run-check"
         >
-          {result ? "Run again" : "Run check"}
+          {result ? ui.runAgain : ui.runCheck}
         </Button>
-        {running && <Spinner size="tiny" label="Checking…" />}
+        {running && <Spinner size="tiny" label={ui.checking} />}
         {!running && result && (
           <span className={s.meta}>
-            {result.paragraphCount} paragraphs · {(result.totalMs / 1000).toFixed(1)} s
-            {result.auto ? " · auto" : ""}
+            {ui.resultMeta({ paragraphs: result.paragraphCount, seconds: result.totalMs / 1000, auto: result.auto })}
           </span>
         )}
       </div>
 
       {notice && (
         <MessageBar intent={notice.intent}>
-          <MessageBarBody>{notice.text}</MessageBarBody>
+          <MessageBarBody>{m(notice.text)}</MessageBarBody>
           <Button size="small" appearance="transparent" onClick={() => controller.dismissNotice()}>
-            Dismiss
+            {ui.dismiss}
           </Button>
         </MessageBar>
       )}
 
       {result && (
         <>
-          <div className={s.filters} role="group" aria-label="Filter by severity">
+          <div className={s.filters} role="group" aria-label={ui.filterBySeverity}>
             {(["error", "warning", "info"] as Severity[]).map((sev) => (
               <ToggleButton
                 key={sev}
@@ -162,7 +158,7 @@ export function IssuesTab({ controller, state }: Props) {
                 onClick={() => setFilter({ ...filter, [sev]: !filter[sev] })}
                 data-testid={`filter-${sev}`}
               >
-                {counts[sev]} {SEVERITY_LABEL[sev][counts[sev] === 1 ? 0 : 1]}
+                {ui.severityCount(sev, counts[sev])}
               </ToggleButton>
             ))}
             {ignoredCount > 0 && (
@@ -172,29 +168,25 @@ export function IssuesTab({ controller, state }: Props) {
                 icon={<EyeOff16Regular />}
                 onClick={() => setShowIgnored(!showIgnored)}
               >
-                {ignoredCount} ignored
+                {ui.ignoredCount(ignoredCount)}
               </ToggleButton>
             )}
           </div>
 
           {result.notes.map((n, i) => (
             <MessageBar key={i} intent="warning">
-              <MessageBarBody>{n}</MessageBarBody>
+              <MessageBarBody>{m(n)}</MessageBarBody>
             </MessageBar>
           ))}
           {result.skipped.length > 0 && (
             <MessageBar intent="warning">
-              <MessageBarBody>
-                {result.skipped.length} check(s) were skipped because the document XML could not be read.
-              </MessageBarBody>
+              <MessageBarBody>{ui.skippedChecks(result.skipped.length)}</MessageBarBody>
             </MessageBar>
           )}
 
           {groups.length === 0 ? (
             <div className={s.empty}>
-              {result.issues.length === 0
-                ? "No problems found. ✔"
-                : "No issues match the current filter."}
+              {result.issues.length === 0 ? ui.noProblems : ui.noMatch}
             </div>
           ) : (
             <Accordion
@@ -213,7 +205,7 @@ export function IssuesTab({ controller, state }: Props) {
                       <span className={s.header}>
                         <SeverityIcon severity={state.config.rules[rule.id]?.severity ?? rule.defaultSeverity} />
                         <Text weight="semibold" className={s.headerName}>
-                          {rule.name}
+                          {ruleText(rule.id).name}
                         </Text>
                         <CounterBadge count={issues.length} overflowCount={9999} size="small" appearance="ghost" />
                       </span>
@@ -229,17 +221,17 @@ export function IssuesTab({ controller, state }: Props) {
                             className={`${s.issue} ${issue.id === activeIssueId ? s.active : ""} ${isIgnored ? s.ignored : ""}`}
                             onClick={() => void controller.navigate(issue.id)}
                             onKeyDown={(e) => onKey(e, issue.id)}
-                            title="Click to select this place in the document"
+                            title={ui.issueTitle}
                             data-testid="issue"
                           >
                             <span className={s.icon}>
                               <SeverityIcon severity={issue.severity} />
                             </span>
                             <span className={s.issueBody}>
-                              <span className={s.message}>{issue.message}</span>
-                              <span className={s.snippet}>{issue.snippet}</span>
+                              <span className={s.message}>{m(issue.message)}</span>
+                              <span className={s.snippet}>{m(issue.snippet)}</span>
                             </span>
-                            <Tooltip content={isIgnored ? "Stop ignoring" : "Ignore this issue"} relationship="label">
+                            <Tooltip content={isIgnored ? ui.unignore : ui.ignore} relationship="label">
                               <Button
                                 size="small"
                                 appearance="subtle"
@@ -255,7 +247,7 @@ export function IssuesTab({ controller, state }: Props) {
                       })}
                       {issues.length > limit && (
                         <Button size="small" appearance="transparent" onClick={() => setLimits({ ...limits, [rule.id]: limit + PAGE * 4 })}>
-                          Show {Math.min(PAGE * 4, issues.length - limit)} more of {issues.length - limit}
+                          {ui.showMore(Math.min(PAGE * 4, issues.length - limit), issues.length - limit)}
                         </Button>
                       )}
                     </AccordionPanel>
@@ -266,7 +258,7 @@ export function IssuesTab({ controller, state }: Props) {
           )}
           {ignoredCount > 0 && showIgnored && (
             <Button size="small" appearance="secondary" onClick={() => void controller.clearIgnored()}>
-              Stop ignoring all
+              {ui.unignoreAll}
             </Button>
           )}
         </>
@@ -274,8 +266,9 @@ export function IssuesTab({ controller, state }: Props) {
 
       {!result && !running && (
         <div className={s.empty}>
-          Click <b>Run check</b> to look for structure and formatting problems. Click a problem to jump to it in the
-          document.
+          {ui.introBefore}
+          <b>{ui.runCheck}</b>
+          {ui.introAfter}
         </div>
       )}
     </div>

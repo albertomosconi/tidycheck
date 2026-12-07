@@ -6,11 +6,13 @@
 -->
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
   <Id>db91cef1-09f9-464b-81ce-2ba8865eec0f</Id>
-  <Version>1.0.0.0</Version>
+  <Version>1.1.0.0</Version>
   <ProviderName>TidyCheck</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="TidyCheck"/>
-  <Description DefaultValue="Checks long documents for heading structure, caption and style consistency problems, and jumps to each problem."/>
+  <Description DefaultValue="Checks long documents for heading structure, caption and style consistency problems, and jumps to each problem.">
+    <Override Locale="it-IT" Value="Controlla nei documenti lunghi la struttura dei titoli e la coerenza di didascalie e stili, e porta a ogni problema."/>
+  </Description>
   <IconUrl DefaultValue="https://localhost:3000/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3000/assets/icon-64.png"/>
   <SupportUrl DefaultValue="https://localhost:3000/index.html"/>
@@ -79,13 +81,21 @@
         <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/taskpane.html"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="GetStarted.Title" DefaultValue="TidyCheck is ready"/>
+        <bt:String id="GetStarted.Title" DefaultValue="TidyCheck is ready">
+          <bt:Override Locale="it-IT" Value="TidyCheck è pronto"/>
+        </bt:String>
         <bt:String id="Group.Label" DefaultValue="TidyCheck"/>
-        <bt:String id="Button.Label" DefaultValue="Check Document"/>
+        <bt:String id="Button.Label" DefaultValue="Check Document">
+          <bt:Override Locale="it-IT" Value="Controlla documento"/>
+        </bt:String>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Description" DefaultValue="Go to the Home tab and click Check Document to open the checker."/>
-        <bt:String id="Button.Tooltip" DefaultValue="Open TidyCheck to check headings, captions and formatting."/>
+        <bt:String id="GetStarted.Description" DefaultValue="Go to the Home tab and click Check Document to open the checker.">
+          <bt:Override Locale="it-IT" Value="Nella scheda Home fai clic su Controlla documento per aprire il controllo."/>
+        </bt:String>
+        <bt:String id="Button.Tooltip" DefaultValue="Open TidyCheck to check headings, captions and formatting.">
+          <bt:Override Locale="it-IT" Value="Apri TidyCheck per controllare titoli, didascalie e formattazione."/>
+        </bt:String>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

@@ -1,3 +1,4 @@
+import { msg } from "../../i18n/msg";
 import { nearestNonEmpty } from "../analysis";
 import { truncate } from "../text";
 import { CaptionInfo, ParagraphInfo, RawIssue, Rule } from "../types";
@@ -14,13 +15,7 @@ interface Options extends Record<string, unknown> {
   ignoreEquationTables: boolean;
 }
 
-const POSITION_CHOICES = [
-  { value: "below", label: "Below" },
-  { value: "above", label: "Above" },
-  { value: "either", label: "Above or below" },
-];
-
-const where = (p: Position) => (p === "either" ? "next to" : p);
+const POSITION_CHOICES: Position[] = ["below", "above", "either"];
 
 /**
  * Figures (inline and floating pictures, charts, SmartArt, drawing canvases) and tables
@@ -31,9 +26,6 @@ const where = (p: Position) => (p === "either" ? "next to" : p);
  */
 export const captionMissing: Rule<Options> = {
   id: "caption-missing",
-  name: "Missing caption",
-  description:
-    "A figure or table has no caption directly next to it (or the caption is on the wrong side). Floating pictures are checked around the paragraph they are anchored to.",
   category: "captions",
   defaultSeverity: "warning",
   defaultEnabled: true,
@@ -47,29 +39,13 @@ export const captionMissing: Rule<Options> = {
     ignoreEquationTables: true,
   },
   optionDefs: [
-    { key: "checkFigures", label: "Check figures", type: "boolean" },
-    {
-      key: "figurePosition",
-      label: "Figure captions go",
-      type: "select",
-      choices: POSITION_CHOICES,
-    },
-    { key: "checkTables", label: "Check tables", type: "boolean" },
-    { key: "tablePosition", label: "Table captions go", type: "select", choices: POSITION_CHOICES },
-    {
-      key: "maxGap",
-      label: "Empty paragraphs allowed between object and caption",
-      type: "number",
-      min: 0,
-      max: 5,
-    },
-    { key: "ignoreSingleCellTables", label: "Ignore single-cell tables (boxes)", type: "boolean" },
-    {
-      key: "ignoreEquationTables",
-      label: "Ignore one-row tables that hold equations",
-      help: "Tables often used to lay out an equation and its number.",
-      type: "boolean",
-    },
+    { key: "checkFigures", type: "boolean" },
+    { key: "figurePosition", type: "select", choices: POSITION_CHOICES },
+    { key: "checkTables", type: "boolean" },
+    { key: "tablePosition", type: "select", choices: POSITION_CHOICES },
+    { key: "maxGap", type: "number", min: 0, max: 5 },
+    { key: "ignoreSingleCellTables", type: "boolean" },
+    { key: "ignoreEquationTables", type: "boolean" },
   ],
   requiresOoxml: true,
   run({ model, options, shared }) {
@@ -99,7 +75,9 @@ export const captionMissing: Rule<Options> = {
     const after = (i: number) => nearestNonEmpty(P, i, 1, options.maxGap);
     const context = (i: number) => {
       const prev = nearestNonEmpty(P, i, -1, 20);
-      return prev >= 0 ? `after “${truncate(P[prev].text, 50)}”` : "at the start of the document";
+      return prev >= 0
+        ? msg("snippetAfter", { text: truncate(P[prev].text, 50) })
+        : msg("snippetDocStart");
     };
 
     /** Returns null when fine, otherwise "missing" or "wrongSide". */
@@ -123,9 +101,8 @@ export const captionMissing: Rule<Options> = {
             issues.push({
               paragraphIndex: f.first,
               kind: "figure",
-              message:
-                "Floating picture without a caption nearby (checked the paragraphs around where it is anchored).",
-              snippet: `[Picture] ${context(f.first)}`,
+              message: msg("captionFloatingMissing"),
+              snippet: msg("snippetPicture", { where: context(f.first) }),
             });
           }
           continue;
@@ -139,11 +116,10 @@ export const captionMissing: Rule<Options> = {
         issues.push({
           paragraphIndex: f.first,
           kind: "figure",
-          message:
-            v === "missing"
-              ? `Figure without a caption ${where(options.figurePosition)} it. Add one with References › Insert Caption.`
-              : `The caption is ${options.figurePosition === "below" ? "above" : "below"} this figure; figure captions should be ${options.figurePosition}.`,
-          snippet: `[Picture] ${context(f.first)}`,
+          message: msg(v === "missing" ? "captionFigureMissing" : "captionFigureWrongSide", {
+            pos: options.figurePosition,
+          }),
+          snippet: msg("snippetPicture", { where: context(f.first) }),
         });
       }
     }
@@ -164,15 +140,14 @@ export const captionMissing: Rule<Options> = {
         const firstText =
           P.slice(t.firstParagraph, t.lastParagraph + 1).find((p: ParagraphInfo) => p.text.trim())
             ?.text ?? "";
-        const label = t.hasFigure ? "Figure (laid out in a table)" : "Table";
         issues.push({
           paragraphIndex: t.firstParagraph,
           kind: "table",
-          message:
-            v === "missing"
-              ? `${label} without a caption ${where(pos)} it. Add one with References › Insert Caption.`
-              : `The caption is ${pos === "below" ? "above" : "below"} this ${t.hasFigure ? "figure" : "table"}; captions should be ${pos}.`,
-          snippet: `[Table] “${truncate(firstText, 60)}”`,
+          message: msg(v === "missing" ? "captionTableMissing" : "captionTableWrongSide", {
+            pos,
+            figure: t.hasFigure,
+          }),
+          snippet: msg("snippetTable", { text: truncate(firstText, 60) }),
         });
       }
     }

@@ -1,11 +1,9 @@
+import { msg } from "../../i18n/msg";
 import { Rule } from "../types";
 
 /** Headings without text (they appear as blank lines in the table of contents). */
 export const headingEmpty: Rule = {
   id: "heading-empty",
-  name: "Empty heading",
-  description:
-    "A paragraph uses a heading style but has no text. It shows up as a blank entry in the table of contents.",
   category: "headings",
   defaultSeverity: "error",
   defaultEnabled: true,
@@ -18,8 +16,8 @@ export const headingEmpty: Rule = {
       .filter((h) => h.text.replace(/[\s\f\v\u00a0\u200b]/g, "") === "" && h.drawings.length === 0)
       .map((h) => ({
         paragraphIndex: h.index,
-        message: `Empty Heading ${h.headingLevel} (style “${h.styleName}”). Delete it or type the heading text.`,
-        snippet: "(empty paragraph)",
+        message: msg("headingEmpty", { level: h.headingLevel as number, style: h.styleName }),
+        snippet: msg("emptyParagraph"),
       }));
   },
 };

@@ -4,6 +4,7 @@ import { defaultConfig, exportConfig, importConfig, normalizeConfig } from "../s
 import { runRules } from "../src/core/engine";
 import { buildDocModel } from "../src/core/model";
 import { ALL_RULES } from "../src/core/rules";
+import { renderMsg } from "../src/i18n";
 import { lint, modelFromXml } from "./helpers/docx";
 import { empty, h, p, STYLES_XML } from "./helpers/xml";
 
@@ -40,7 +41,7 @@ describe("engine", () => {
     const boom = { ...ALL_RULES[0], id: "boom", run: () => { throw new Error("kaput"); } };
     const cfg = defaultConfig([boom]);
     const r = runRules(modelFromXml(p("x"), STYLES_XML), cfg, [boom]);
-    expect(r.notes[0]).toContain("kaput");
+    expect(renderMsg(r.notes[0])).toBe("Rule “boom” failed: kaput");
   });
 });
 

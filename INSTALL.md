@@ -79,6 +79,8 @@ Use this only if the command above doesn't work on your laptop.
    style and labels (for example *Figure* / *Table* or *Abbildung* / *Tabelle*) and the list of allowed styles.
    Settings are stored **inside the document** – save the document to keep them. Use **Export** / **Import**
    to copy your settings to another document.
+7. The panel is in English or Italian, following Word's language. To change it, use **Settings** →
+   **Language** (this choice is kept on your computer, not in the document).
 
 > *Screenshot: Word with the document on the left and the TidyCheck panel on the right. The panel shows
 > "Run again", the counts "3 errors · 5 warnings · 1 info", and a list such as "Skipped heading level –

@@ -1,4 +1,5 @@
 /** Linter configuration: defaults, validation/merging, JSON import/export. */
+import { msg, MsgError } from "../i18n";
 import { Conventions, OptionDef, OptionValues, Rule, Severity, SEVERITIES } from "./types";
 
 export interface RuleConfig {
@@ -15,32 +16,21 @@ export interface LinterConfig {
   autoRecheck: boolean;
 }
 
+/**
+ * No caption labels by default: the label a document uses most is the accepted one, so documents in
+ * any language ("Figure", "Figura", "Abbildung"...) work without configuration.
+ */
 export const DEFAULT_CONVENTIONS: Conventions = {
   captionStyle: "builtin:Caption",
-  figureLabels: ["Figure"],
-  tableLabels: ["Table"],
+  figureLabels: [],
+  tableLabels: [],
 };
 
+/** Labels and help texts are in the dictionaries (src/i18n, `conventions`). */
 export const CONVENTION_DEFS: OptionDef[] = [
-  {
-    key: "captionStyle",
-    label: "Caption style",
-    help: "Paragraph style your captions should use. Styles based on it are accepted too.",
-    type: "style",
-    styleType: "paragraph",
-  },
-  {
-    key: "figureLabels",
-    label: "Figure caption labels",
-    help: "Comma-separated. The first is the preferred label, e.g. “Figure”.",
-    type: "textList",
-  },
-  {
-    key: "tableLabels",
-    label: "Table caption labels",
-    help: "Comma-separated, e.g. “Table”.",
-    type: "textList",
-  },
+  { key: "captionStyle", type: "style", styleType: "paragraph" },
+  { key: "figureLabels", type: "textList" },
+  { key: "tableLabels", type: "textList" },
 ];
 
 export function defaultConfig(rules: Rule[]): LinterConfig {
@@ -75,7 +65,7 @@ export function coerceOption(def: OptionDef, v: unknown): unknown {
       return Math.min(def.max ?? Infinity, Math.max(def.min ?? -Infinity, n));
     }
     case "select":
-      return typeof v === "string" && def.choices.some((c) => c.value === v) ? v : undefined;
+      return typeof v === "string" && def.choices.includes(v) ? v : undefined;
     case "text":
     case "style":
       return typeof v === "string" ? v : undefined;
@@ -142,14 +132,14 @@ export function importConfig(json: string, rules: Rule[]): LinterConfig {
   try {
     raw = JSON.parse(json);
   } catch {
-    throw new Error("This file is not valid JSON.");
+    throw new MsgError(msg("importNotJson"));
   }
   if (
     !raw ||
     typeof raw !== "object" ||
     (raw as Record<string, unknown>).format !== EXPORT_MARKER
   ) {
-    throw new Error("This file is not a TidyCheck configuration.");
+    throw new MsgError(msg("importNotConfig"));
   }
   return normalizeConfig(raw, rules);
 }

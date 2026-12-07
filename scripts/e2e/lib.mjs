@@ -81,16 +81,21 @@ export function manifestId(manifestPath) {
   return /<Id>([^<]+)<\/Id>/.exec(fs.readFileSync(manifestPath, "utf8"))[1].trim();
 }
 
+/** The manifest's <Version>: a document's add-in reference must carry it, or Word reports the add-in as unavailable. */
+export function manifestVersion(manifestPath) {
+  return /<Version>([^<]+)<\/Version>/.exec(fs.readFileSync(manifestPath, "utf8"))[1].trim();
+}
+
 /* ----------------------------------------------------- auto-open taskpane */
 
 /** Copies a .docx and embeds a task pane part referencing the sideloaded add-in so Word opens it automatically. */
-export async function embedTaskpane(src, dest, addinId) {
+export async function embedTaskpane(src, dest, addinId, version) {
   const zip = await JSZip.loadAsync(fs.readFileSync(src));
   zip.file(
     "word/webextensions/webextension1.xml",
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
       `<we:webextension xmlns:we="http://schemas.microsoft.com/office/webextensions/webextension/2010/11" id="{8D7D4C38-2E6A-4F5B-9C7E-0A6B5C1D2E3F}">` +
-      `<we:reference id="${addinId}" version="1.0.0.0" store="developer" storeType="Registry"/>` +
+      `<we:reference id="${addinId}" version="${version}" store="developer" storeType="Registry"/>` +
       `<we:alternateReferences/><we:properties/><we:bindings/><we:snapshot xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>` +
       `</we:webextension>`
   );

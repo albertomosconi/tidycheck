@@ -5,7 +5,7 @@ import App from "./components/App";
 import { LinterController } from "./controller";
 import { installTestHooks } from "./testHooks";
 
-/* global document, Office */
+/* global document, Office, window */
 
 function isDarkOfficeTheme(): boolean {
   try {
@@ -25,6 +25,7 @@ Office.onReady(() => {
   const controller = new LinterController();
   installTestHooks(controller);
   void controller.init();
+  window.addEventListener("languagechange", () => controller.refreshAutoLanguage());
   if (!rootElement) return;
   createRoot(rootElement).render(
     <FluentProvider theme={isDarkOfficeTheme() ? webDarkTheme : webLightTheme}>

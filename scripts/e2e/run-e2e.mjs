@@ -31,6 +31,7 @@ import {
   launchWord,
   listTargets,
   manifestId,
+  manifestVersion,
   registerAddin,
   registeredManifest,
   ROOT,
@@ -208,13 +209,25 @@ async function checkNavigationForAll(cdp, issues) {
 const DOC_STEPS = {
   async "clean.docx"(cdp) {
     // Settings tab renders every rule; export -> import round trip.
-    await cdp.eval(`[...document.querySelectorAll('[role="tab"]')].find((b) => b.textContent.includes("Settings")).click()`);
+    await cdp.eval(`document.querySelector('[data-testid="tab-settings"]').click()`);
     await sleep(500);
     const switches = await cdp.eval(`document.querySelectorAll('input[role="switch"]').length`);
     const rules = await state(cdp, `Object.keys(s.config.rules).length`);
     check("settings tab shows a switch for every rule", switches >= rules, `${switches} switches, ${rules} rules`);
     await capturePane(cdp, path.join(SHOTS, "clean-settings.png"));
-    await cdp.eval(`[...document.querySelectorAll('[role="tab"]')].find((b) => b.textContent.includes("Issues")).click()`);
+    // Language: Italian re-renders the panel at once; back to automatic (Word's language) afterwards.
+    const lang = await cdp.eval(
+      `(async () => { const c = ${T}.controller; const auto = c.getState().autoLang; c.setLanguage("it"); await new Promise((r) => setTimeout(r, 300));` +
+        ` const tab = document.querySelector('[data-testid="tab-settings"]').textContent; const html = document.documentElement.lang;` +
+        ` c.setLanguage("auto"); await new Promise((r) => setTimeout(r, 300));` +
+        ` return { auto, tab, html, back: document.querySelector('[data-testid="tab-settings"]').textContent }; })()`
+    );
+    check(
+      "language: Italian translates the panel, automatic follows Word",
+      lang.tab === "Impostazioni" && lang.html === "it" && lang.back === (lang.auto === "it" ? "Impostazioni" : "Settings"),
+      `Word/system language -> ${lang.auto}`
+    );
+    await cdp.eval(`document.querySelector('[data-testid="tab-issues"]').click()`);
     const same = await cdp.eval(
       `(() => { const c = ${T}.controller; const before = JSON.stringify(c.getState().config); c.importConfigJson(c.exportConfigJson()); return before === JSON.stringify(c.getState().config); })()`
     );
@@ -236,7 +249,7 @@ const DOC_STEPS = {
     // ... and without it (WordApi < 1.6) the index + text fallback reports "moved" and still selects it.
     await setCaps(cdp, { uniqueLocalId: false });
     n = await navigate(cdp, A);
-    check("after an insertion: index + text fallback reports 'moved'", n.res.status === "moved" && selectionMatches(A.target, n.sel), n.res.message);
+    check("after an insertion: index + text fallback reports 'moved'", n.res.status === "moved" && selectionMatches(A.target, n.sel), n.res.message?.key);
     n = await navigate(cdp, A);
     check("second click uses the updated position", n.res.status === "ok" && selectionMatches(A.target, n.sel), n.res.status);
 
@@ -258,8 +271,9 @@ const DOC_STEPS = {
     await cdp.eval(`${T}.deleteParagraph(${bIndex})`);
     n = await navigate(cdp, B);
     check("deleted paragraph: reported as not found", n.res.status === "notFound", n.res.status);
-    const notice = await state(cdp, `s.notice && s.notice.text`);
-    check("the pane shows a 're-run' notice", /run the check again/i.test(notice ?? ""), notice);
+    // Notices are message descriptors ({ key, params }) rendered in the pane's language.
+    const notice = await state(cdp, `s.notice && s.notice.text && s.notice.text.key`);
+    check("the pane shows a 're-run' notice", notice === "navNotFound", notice);
 
     // 4. Re-run picks up the edits.
     const second = await runCheck(cdp);
@@ -403,11 +417,11 @@ async function timeLongDocument(cdp, first, docPath) {
   }
 }
 
-async function testDoc(doc, addinId) {
+async function testDoc(doc, addinId, version) {
   current = doc;
   console.log(`\n${doc}`);
   const docPath = path.join(OUT_DOCS, doc);
-  await embedTaskpane(sourceOf(doc), docPath, addinId);
+  await embedTaskpane(sourceOf(doc), docPath, addinId, version);
   const cdp = await openPane(docPath);
   let closed = false;
   try {
@@ -458,6 +472,7 @@ async function main() {
     throw new Error(e.code === "EADDRINUSE" ? `Port ${PORT} is in use (stop \`npm start\` / the dev server first).` : e.message);
   });
   const id = manifestId(manifest);
+  const version = manifestVersion(manifest);
   const previous = registeredManifest(id);
   registerAddin(id, manifest);
   const restore = () => (previous ? registerAddin(id, previous) : unregisterAddin(id));
@@ -468,7 +483,7 @@ async function main() {
 
   const t0 = Date.now();
   try {
-    for (const doc of DOCS) await testDoc(doc, id);
+    for (const doc of DOCS) await testDoc(doc, id, version);
   } finally {
     restore();
     server.close();

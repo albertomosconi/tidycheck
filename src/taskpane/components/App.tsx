@@ -1,6 +1,8 @@
+/* global document */
 import * as React from "react";
 import { makeStyles, Tab, TabList, tokens } from "@fluentui/react-components";
 import { LinterController } from "../controller";
+import { I18nProvider, makeI18n } from "../i18n";
 import { IssuesTab } from "./IssuesTab";
 import { SettingsTab } from "./SettingsTab";
 
@@ -20,29 +22,37 @@ export default function App({ controller }: { controller: LinterController }) {
   const s = useStyles();
   const state = React.useSyncExternalStore(controller.subscribe, controller.getState);
   const [tab, setTab] = React.useState<"issues" | "settings">("issues");
+  const i18n = React.useMemo(() => makeI18n(state.lang), [state.lang]);
+  const { ui } = i18n.t;
+
+  React.useEffect(() => {
+    document.documentElement.lang = state.lang;
+  }, [state.lang]);
 
   return (
-    <div className={s.root}>
-      <TabList
-        className={s.tabs}
-        selectedValue={tab}
-        onTabSelect={(_, d) => setTab(d.value as "issues" | "settings")}
-        size="small"
-      >
-        <Tab value="issues" data-testid="tab-issues">
-          Issues
-        </Tab>
-        <Tab value="settings" data-testid="tab-settings">
-          Settings
-        </Tab>
-      </TabList>
-      <div className={s.content}>
-        {tab === "issues" ? (
-          <IssuesTab controller={controller} state={state} />
-        ) : (
-          <SettingsTab controller={controller} state={state} />
-        )}
+    <I18nProvider value={i18n}>
+      <div className={s.root}>
+        <TabList
+          className={s.tabs}
+          selectedValue={tab}
+          onTabSelect={(_, d) => setTab(d.value as "issues" | "settings")}
+          size="small"
+        >
+          <Tab value="issues" data-testid="tab-issues">
+            {ui.tabIssues}
+          </Tab>
+          <Tab value="settings" data-testid="tab-settings">
+            {ui.tabSettings}
+          </Tab>
+        </TabList>
+        <div className={s.content}>
+          {tab === "issues" ? (
+            <IssuesTab controller={controller} state={state} />
+          ) : (
+            <SettingsTab controller={controller} state={state} />
+          )}
+        </div>
       </div>
-    </div>
+    </I18nProvider>
   );
 }

@@ -2,6 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { defaultConfig, LinterConfig } from "../src/core/config";
 import { ALL_RULES } from "../src/core/rules";
+import { renderMsg } from "../src/i18n";
 import { lint, modelFromXml } from "./helpers/docx";
 import {
   caption,
@@ -22,14 +23,14 @@ import {
 
 const BODY = "This is an ordinary body paragraph with enough words to look like real running text in a thesis.";
 
-/** Runs a single rule on a body fragment and returns its issues. */
+/** Runs a single rule on a body fragment and returns its issues, with message and snippet in English. */
 function check(ruleId: string, body: string | string[], tweak?: (c: LinterConfig) => void, stylesXml = STYLES_XML) {
   const model = modelFromXml(Array.isArray(body) ? body.join("") : body, stylesXml, THEME_XML);
   const cfg = defaultConfig(ALL_RULES);
   if (!cfg.rules[ruleId]) throw new Error(`unknown rule ${ruleId}`);
   for (const id of Object.keys(cfg.rules)) cfg.rules[id].enabled = id === ruleId;
   tweak?.(cfg);
-  return lint(model, cfg).issues;
+  return lint(model, cfg).issues.map((i) => ({ ...i, message: renderMsg(i.message), snippet: renderMsg(i.snippet) }));
 }
 const opt = (ruleId: string, values: Record<string, unknown>) => (c: LinterConfig) =>
   Object.assign(c.rules[ruleId].options, values);
@@ -262,14 +263,21 @@ describe("caption-mixed-labels", () => {
     caption("Figure", "Figure", 3, "c"),
   ];
   test("label differs from the configured one", () => {
-    const issues = check(R, doc);
+    const issues = check(R, doc, (c) => (c.conventions.figureLabels = ["Figure"]));
     expect(issues).toHaveLength(1);
     expect(issues[0].message).toContain("“Fig.”");
+    // Configured labels win over the majority.
+    expect(check(R, doc, (c) => (c.conventions.figureLabels = ["Fig."]))).toHaveLength(2);
   });
-  test("without configured labels the majority wins", () => {
-    const issues = check(R, doc, (c) => (c.conventions.figureLabels = []));
+  test("without configured labels (the default) the majority wins", () => {
+    const issues = check(R, doc);
     expect(issues).toHaveLength(1);
     expect(issues[0].message).toContain("“Figure”");
+  });
+  test("captions in another language need no configuration", () => {
+    const it = [figure(), caption("Figura", "Figura", 1, "a"), table([[p("x")]]), caption("Tabella", "Tabella", 1, "b")];
+    expect(check(R, it)).toHaveLength(0);
+    expect(check(R, it, (c) => (c.conventions.figureLabels = ["Figure"]))).toHaveLength(1);
   });
   test("different SEQ identifiers", () => {
     const issues = check(R, [figure(), caption("Figure", "Figure", 1, "a"), figure(), caption("Figure", "Fig", 1, "b"), figure(), caption("Figure", "Figure", 2, "c")]);

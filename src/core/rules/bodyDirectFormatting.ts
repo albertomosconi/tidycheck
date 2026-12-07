@@ -1,5 +1,6 @@
+import { msg } from "../../i18n/msg";
 import { isBodyText } from "../analysis";
-import { describeDiffs, directFormattingDiffs, firstSample } from "../formatting";
+import { directFormattingDiffs, firstSample } from "../formatting";
 import { RawIssue, Rule } from "../types";
 
 interface Options extends Record<string, unknown> {
@@ -18,9 +19,6 @@ interface Options extends Record<string, unknown> {
 /** Direct formatting in body text (font, size, color, line spacing, indents...). */
 export const bodyDirectFormatting: Rule<Options> = {
   id: "body-direct-formatting",
-  name: "Direct formatting in body text",
-  description:
-    "Body text has formatting applied by hand that overrides its paragraph style (font, size, color, line spacing, indents...). Bold or italic on a few words is allowed by default.",
   category: "styles",
   defaultSeverity: "info",
   defaultEnabled: true,
@@ -37,23 +35,16 @@ export const bodyDirectFormatting: Rule<Options> = {
     checkTables: false,
   },
   optionDefs: [
-    { key: "ignoreEmphasis", label: "Allow bold/italic/underline on a few words", type: "boolean" },
-    {
-      key: "emphasisMaxWords",
-      label: "“A few words” = at most",
-      help: "Longer bold/italic/underlined passages are reported.",
-      type: "number",
-      min: 1,
-      max: 100,
-    },
-    { key: "checkFonts", label: "Check font name and size", type: "boolean" },
-    { key: "checkColors", label: "Check font color and shading", type: "boolean" },
-    { key: "checkHighlight", label: "Check highlighting", type: "boolean" },
-    { key: "checkAlignment", label: "Check alignment", type: "boolean" },
-    { key: "checkSpacing", label: "Check spacing before/after and line spacing", type: "boolean" },
-    { key: "checkIndents", label: "Check indents (not on list items)", type: "boolean" },
-    { key: "ignoreSuperSubscript", label: "Allow superscript/subscript", type: "boolean" },
-    { key: "checkTables", label: "Also check text inside tables", type: "boolean" },
+    { key: "ignoreEmphasis", type: "boolean" },
+    { key: "emphasisMaxWords", type: "number", min: 1, max: 100 },
+    { key: "checkFonts", type: "boolean" },
+    { key: "checkColors", type: "boolean" },
+    { key: "checkHighlight", type: "boolean" },
+    { key: "checkAlignment", type: "boolean" },
+    { key: "checkSpacing", type: "boolean" },
+    { key: "checkIndents", type: "boolean" },
+    { key: "ignoreSuperSubscript", type: "boolean" },
+    { key: "checkTables", type: "boolean" },
   ],
   requiresOoxml: true,
   run({ model, options, shared }) {
@@ -76,7 +67,10 @@ export const bodyDirectFormatting: Rule<Options> = {
       if (!diffs.length) continue;
       issues.push({
         paragraphIndex: p.index,
-        message: `Direct formatting overrides “${p.styleName}”: ${describeDiffs(diffs)}.`,
+        message: msg("bodyDirectFormatting", {
+          style: p.styleName,
+          diffs: diffs.map((d) => d.label),
+        }),
         highlightText: firstSample(diffs),
       });
     }

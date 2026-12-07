@@ -1,3 +1,4 @@
+import { msg } from "../../i18n/msg";
 import { RawIssue, Rule } from "../types";
 
 interface Options extends Record<string, unknown> {
@@ -7,23 +8,11 @@ interface Options extends Record<string, unknown> {
 /** Manual page breaks right before headings (use "Page break before" in the style). */
 export const pageBreakBeforeHeading: Rule<Options> = {
   id: "page-break-before-heading",
-  name: "Manual page break before heading",
-  description:
-    "A heading is pushed to a new page with a manual page break (Ctrl+Enter). Turn on “Page break before” in the heading style instead, so every chapter starts on a new page automatically.",
   category: "styles",
   defaultSeverity: "info",
   defaultEnabled: true,
   defaultOptions: { maxLevel: 9 },
-  optionDefs: [
-    {
-      key: "maxLevel",
-      label: "Check headings down to level",
-      help: "1 = only Heading 1 (chapters).",
-      type: "number",
-      min: 1,
-      max: 9,
-    },
-  ],
+  optionDefs: [{ key: "maxLevel", type: "number", min: 1, max: 9 }],
   requiresOoxml: true,
   run({ model, options, shared }) {
     const P = model.paragraphs;
@@ -39,7 +28,7 @@ export const pageBreakBeforeHeading: Rule<Options> = {
       if (manual) {
         issues.push({
           paragraphIndex: h.index,
-          message: `Manual page break before this Heading ${h.headingLevel}. Use “Page break before” in the heading style instead.`,
+          message: msg("pageBreakBeforeHeading", { level: h.headingLevel as number }),
         });
       }
     }

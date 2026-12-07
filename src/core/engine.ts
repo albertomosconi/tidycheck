@@ -1,4 +1,5 @@
 /** Runs the enabled rules over a DocModel and turns raw results into navigable issues. */
+import { Msg, msg, renderMsg } from "../i18n";
 import { createSharedAnalysis } from "./analysis";
 import { LinterConfig } from "./config";
 import { hash, normText, truncate } from "./text";
@@ -9,7 +10,7 @@ export interface EngineResult {
   counts: Record<Severity, number>;
   /** Rules that could not run (e.g. need document XML that was unavailable), with the reason. */
   skipped: { ruleId: string; reason: string }[];
-  notes: string[];
+  notes: Msg[];
   ms: number;
 }
 
@@ -47,7 +48,7 @@ export function runRules(model: DocModel, config: LinterConfig, rules: Rule[]): 
         shared,
       });
     } catch (e) {
-      notes.push(`Rule “${rule.name}” failed: ${(e as Error).message}`);
+      notes.push(msg("ruleFailed", { ruleId: rule.id, error: (e as Error).message }));
     }
     raw.sort((a, b) => a.paragraphIndex - b.paragraphIndex);
     for (const ri of raw) {
@@ -56,7 +57,8 @@ export function runRules(model: DocModel, config: LinterConfig, rules: Rule[]): 
       const nextText = nextNonEmptyText(model, p.index);
       const textKey = normText(p.text);
       // Fingerprint: stable across edits elsewhere in the document; short texts use their neighbour too.
-      const base = `${rule.id}|${hash(textKey)}|${textKey.length < 12 ? hash(normText(nextText)) : ""}|${hash(ri.message)}`;
+      // The message counts in its English form, so the id is the same in every language.
+      const base = `${rule.id}|${hash(textKey)}|${textKey.length < 12 ? hash(normText(nextText)) : ""}|${hash(renderMsg(ri.message))}`;
       const n = (seen.get(base) ?? 0) + 1;
       seen.set(base, n);
       const target: IssueTarget = {
@@ -72,7 +74,7 @@ export function runRules(model: DocModel, config: LinterConfig, rules: Rule[]): 
         ruleId: rule.id,
         severity: rc.severity,
         message: ri.message,
-        snippet: ri.snippet ?? (truncate(p.text, 90) || "(empty paragraph)"),
+        snippet: ri.snippet ?? (truncate(p.text, 90) || msg("emptyParagraph")),
         target,
       });
     }

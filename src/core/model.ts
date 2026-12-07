@@ -4,6 +4,7 @@
  *  - Word's own paragraph list (text, localised style names, uniqueLocalId), which defines
  *    the paragraph indices used for navigation.
  */
+import { Msg, msg } from "../i18n/msg";
 import { walkDocument, OParagraph, OTable } from "./ooxml/document";
 import { PartMap, themePart } from "./ooxml/package";
 import { emptyStyleSheet, parseThemeFonts, StyleSheetImpl } from "./ooxml/styles";
@@ -104,7 +105,7 @@ const HEADING_KEY = /^Heading([1-9])$/;
 
 export function buildDocModel(input: BuildInput): DocModel {
   const { parts, api } = input;
-  const notes: string[] = [];
+  const notes: Msg[] = [];
   let styles: StyleSheetImpl;
   let oParas: OParagraph[] = [];
   let oTables: OTable[] = [];
@@ -115,11 +116,7 @@ export function buildDocModel(input: BuildInput): DocModel {
     try {
       ooxml = parseOoxml(parts);
     } catch (e) {
-      notes.push(
-        "The document XML could not be analysed (" +
-          (e as Error).message +
-          "). Formatting checks were skipped."
-      );
+      notes.push(msg("xmlUnreadable", { error: (e as Error).message }));
     }
   }
   if (ooxml) {
@@ -129,8 +126,7 @@ export function buildDocModel(input: BuildInput): DocModel {
     ooxmlAvailable = true;
   } else {
     styles = emptyStyleSheet();
-    if (parts !== null && !notes.length)
-      notes.push("The document XML was not available. Formatting checks were skipped.");
+    if (parts !== null && !notes.length) notes.push(msg("xmlMissing"));
   }
 
   // Map API paragraph index -> OOXML paragraph.
@@ -151,9 +147,7 @@ export function buildDocModel(input: BuildInput): DocModel {
       if (map[i] < 0) unmapped++;
     }
     if (unmapped > 0) {
-      notes.push(
-        `${unmapped} of ${api.length} paragraphs could not be matched with the document XML; they only get basic checks.`
-      );
+      notes.push(msg("xmlUnmatched", { unmatched: unmapped, total: api.length }));
     }
   } else if (!api) {
     for (let i = 0; i < count; i++) oFor[i] = oParas[i];

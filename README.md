@@ -10,6 +10,8 @@ and jumps to each one on click. Office.js + TypeScript + React (Fluent UI v9), X
 
 - **End users:** open the hosted page, copy one command and paste it into Windows+R (no admin rights);
   see [INSTALL.md](INSTALL.md).
+- **Languages:** English and Italian, in the panel (follows Word's language) and on the install page
+  (follows the system's); see [Languages](#languages).
 - **Speed:** a 242-page thesis (1,776 paragraphs) is checked in about 0.4 s in Word desktop, including a 69 MB
   version full of photos (about 0.5 s for the first check after opening the document).
 
@@ -28,7 +30,7 @@ Every check can be switched off, has a configurable severity and its own options
 | Caption style | `caption-style` | warning | Caption not in the configured caption style (styles based on it are accepted). |
 | Caption with direct formatting | `caption-direct-formatting` | info | Direct formatting on top of the caption style. |
 | Hand-typed caption number | `caption-manual-number` | error | "Figure 5" typed instead of a SEQ field (won't renumber, not in the list of figures). |
-| Mixed caption labels | `caption-mixed-labels` | warning | "Fig." vs "Figure", or different SEQ identifiers for the same kind. |
+| Mixed caption labels | `caption-mixed-labels` | warning | "Fig." vs "Figure", or different SEQ identifiers for the same kind. The accepted labels can be set under Document conventions; by default the label the document uses most wins, so "Figura"/"Tabella" work as well as "Figure"/"Table". |
 | Style not allowed | `style-not-allowed` | info | Paragraph style not on the allowed list (pick from the document's styles). |
 | Direct formatting in body text | `body-direct-formatting` | info | Direct formatting in body paragraphs; bold/italic on a few words is ignored by default. |
 | Body text alignment | `body-alignment` | warning | Body text not justified (or left/centered/right, configurable). A style that isn't aligned that way is reported once, naming the style it inherits the alignment from; paragraphs aligned by hand are reported one by one. The title page (before the first heading), tables, equations, headings and captions are skipped. |
@@ -54,8 +56,35 @@ Every check can be switched off, has a configurable severity and its own options
   the current Word session); otherwise by stored index + text, searching nearby if it moved. Edited or
   deleted paragraphs are reported, with a hint to re-run.
 - **Ignored issues** are remembered by a fingerprint of rule + paragraph text (+ next paragraph for short
-  ones), so they survive edits elsewhere and reopening, but come back if that paragraph's text changes.
+  ones) + the English message, so they survive edits elsewhere and reopening, are the same in every language,
+  but come back if that paragraph's text changes.
 - **Settings** live in `Office.context.document.settings`, which Word persists only when the document is saved.
+
+## Languages
+
+English and Italian.
+
+- **Panel:** *Automatic* uses Word's display language (`Office.context.displayLanguage`), else the first
+  supported system language, else English. *Settings › General › Language* overrides it; that choice is
+  stored on the computer (`localStorage`), not in the document, so people sharing a document each keep theirs.
+  Switching re-renders everything at once, including the issues of the last check.
+- **Ribbon button and add-in description:** `<Override Locale="it-IT">` entries in `manifest.xml`. Word picks
+  them by its own language, so the panel's language setting doesn't affect them.
+- **Install page** (`site/index.html`): both languages are in the HTML and a small script shows the one
+  matching the browser/system language before the page is drawn (English without JavaScript). The page's
+  language picker is remembered in the browser. The commands print their messages in the page's language
+  (`COMMAND_TEXTS` in `webpack.config.js`, ASCII only for the console).
+
+Texts live in `src/i18n/`: `en.ts` is the reference, `it.ts` must have the same shape (TypeScript enforces it),
+and `test/i18n.test.ts` checks that every rule and option has its texts. The core never builds sentences: rules
+return a message key with its values (`msg("headingSkipped", { level, prev })`) and the panel renders it in the
+current language. Issue ids hash the English rendering, so rewording an English message resets "ignore" for
+its issues (a test pins one id). Italian uses Italian Word's names for commands and styles (*Titolo 1*,
+*Riferimenti › Inserisci didascalia*, *Anteponi interruzione*).
+
+To add a language: add `xx.ts` typed as `Dict`, register it in `LANGS`/`DICTS` (`src/i18n/index.ts`) and
+`loadLangPref` (`src/taskpane/language.ts`), add a block and the texts to `site/index.html` and
+`COMMAND_TEXTS`, and manifest overrides.
 
 ## Word API requirements
 
@@ -91,6 +120,8 @@ src/core (no Office.js, runs in Node for tests)
   rules/*.ts                    one module per check
   engine.ts                     runs enabled rules → issues with stable ids and navigation targets
   config.ts                     defaults, validation, JSON import/export
+        │
+src/i18n      English and Italian texts; messages from the core are rendered in the panel's language
         │
         ▼
 src/word      Office.js glue: capabilities, extract, docxFile, navigate, settingsStore, changeWatcher
@@ -130,7 +161,7 @@ store the first time; Windows asks you to confirm.
 
 - **Unit tests** (`test/*.test.ts`) run the real pipeline on hand-written OOXML fragments
   (`test/helpers/xml.ts`): every rule's edge cases, style resolution, the paragraph walker, alignment,
-  the zip reader, config validation and issue fingerprints. The XML parser is cross-checked against xmldom on the
+  the zip reader, config validation, issue fingerprints and translations (`test/i18n.test.ts`). The XML parser is cross-checked against xmldom on the
   test documents; splitting `body.text` is checked against texts captured from Word (`test/docs/word-text.json`).
 - **Test documents** (`test/docs/`, generated by `scripts/make-test-docs.mjs`): `clean.docx` (must give zero
   issues), `headings.docx`, `captions.docx`, `styles.docx` (together they trigger every rule) and
@@ -151,6 +182,7 @@ store the first time; Windows asks you to confirm.
 1. Create `src/core/rules/myRule.ts`:
 
    ```ts
+   import { msg } from "../../i18n/msg";
    import { wordCount } from "../text";
    import { Rule } from "../types";
 
@@ -158,13 +190,11 @@ store the first time; Windows asks you to confirm.
 
    export const headingTooLong: Rule<Options> = {
      id: "heading-too-long",
-     name: "Long heading",
-     description: "Headings longer than the limit are hard to read in the table of contents.",
      category: "headings", // headings | captions | styles: the Settings section it appears in
      defaultSeverity: "info",
      defaultEnabled: true,
      defaultOptions: { maxWords: 15 },
-     optionDefs: [{ key: "maxWords", label: "Maximum words", type: "number", min: 3, max: 50 }],
+     optionDefs: [{ key: "maxWords", type: "number", min: 3, max: 50 }],
      requiresOoxml: false, // true if you use runs, direct formatting, fields or drawings
      run({ shared, options }) {
        return shared
@@ -172,7 +202,7 @@ store the first time; Windows asks you to confirm.
          .filter((h) => wordCount(h.text) > options.maxWords)
          .map((h) => ({
            paragraphIndex: h.index,
-           message: `Heading ${h.headingLevel} has ${wordCount(h.text)} words (limit ${options.maxWords}).`,
+           message: msg("headingTooLong", { level: h.headingLevel as number, words: wordCount(h.text), max: options.maxWords }),
          }));
      },
    };
@@ -182,11 +212,24 @@ store the first time; Windows asks you to confirm.
    fields, drawings, page breaks; `model.tables`; `model.styles`), the rule's options, the document
    conventions (caption style and labels) and `shared` (memoised headings, captions and figure blocks).
    Return `{ paragraphIndex, message, snippet?, highlightText?, kind? }`; the engine adds the id, severity and
-   navigation data. Option types: `boolean`, `number`, `select`, `text`, `textList`, `style`, `styleList` —
-   the Settings tab renders them automatically and imported configs are validated against them.
-2. Register it in `ALL_RULES` in `src/core/rules/index.ts` (the order there is the order in the panel).
-3. Add unit tests to `test/rules.test.ts` (`check("heading-too-long", [h(1, "…")])`).
-4. Add content that triggers it to `scripts/make-test-docs.mjs`, regenerate, update `expected.json`, and
+   navigation data. Option types: `boolean`, `number`, `select` (`choices: [...values]`), `text`, `textList`,
+   `style`, `styleList` — the Settings tab renders them automatically and imported configs are validated against them.
+2. Add its texts to `src/i18n/en.ts`, then the same keys to `it.ts` (TypeScript lists what's missing):
+
+   ```ts
+   // in `rules`
+   "heading-too-long": {
+     name: "Long heading",
+     description: "Headings longer than the limit are hard to read in the table of contents.",
+     options: { maxWords: { label: "Maximum words" } },
+   },
+   // in `msg`
+   headingTooLong: (p: { level: number; words: number; max: number }) =>
+     `Heading ${p.level} has ${p.words} words (limit ${p.max}).`,
+   ```
+3. Register it in `ALL_RULES` in `src/core/rules/index.ts` (the order there is the order in the panel).
+4. Add unit tests to `test/rules.test.ts` (`check("heading-too-long", [h(1, "…")])`).
+5. Add content that triggers it to `scripts/make-test-docs.mjs`, regenerate, update `expected.json`, and
    add a row to the table above.
 
 ## Deployment
@@ -204,7 +247,9 @@ to `%APPDATA%\TidyCheck.xml` and registers it under `HKCU\Software\Microsoft\Off
 (value `TidyCheck`), which Word reads at startup: no admin rights, network share or Trust Center needed. The
 value must be a local path (Word ignores an https URL there), and the Run box takes at most 259 characters,
 so the build drops the custom success message for a longer `ADDIN_BASE_URL` and fails if the command still
-doesn't fit. When built in GitHub Actions the page links to INSTALL.md on GitHub; local builds leave the link out.
+doesn't fit. The English and Italian pages each have their own commands, which print their messages in that
+language (`COMMAND_TEXTS`). When built in GitHub Actions the page links to INSTALL.md on GitHub; local builds
+leave the link out.
 
 **Elsewhere:** `ADDIN_BASE_URL=https://example.org/tidycheck/ npm run build` and upload `dist/`.
 The build rewrites every `https://localhost:3000/` URL in `manifest.xml` to that address.
@@ -224,7 +269,7 @@ unknown keys):
 {
   "format": "tidycheck-config",
   "version": 1,
-  "conventions": { "captionStyle": "builtin:Caption", "figureLabels": ["Figure"], "tableLabels": ["Table"] },
+  "conventions": { "captionStyle": "builtin:Caption", "figureLabels": ["Figure", "Fig."], "tableLabels": [] },
   "rules": {
     "empty-paragraphs": { "enabled": true, "severity": "info", "options": { "maxConsecutive": 1 } }
   },

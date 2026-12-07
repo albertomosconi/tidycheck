@@ -4,6 +4,7 @@ import { alignSequences, buildDocModel } from "../src/core/model";
 import { partsFromFlatOpc } from "../src/core/ooxml/package";
 import { builtInKeyFromName, displayNameForBuiltIn, StyleSheetImpl } from "../src/core/ooxml/styles";
 import { parseThemeFonts } from "../src/core/ooxml/styles";
+import { renderMsg } from "../src/i18n";
 import { modelFromXml } from "./helpers/docx";
 import { caption, complexField, figure, h, p, pageBreak, run, simpleField, STYLES_XML, table, textbox, THEME_XML } from "./helpers/xml";
 
@@ -134,6 +135,6 @@ describe("alignment with Word's paragraph list", () => {
     });
     expect(m.ooxmlAvailable).toBe(false);
     expect(m.paragraphs.map((x) => x.headingLevel)).toEqual([1, 3]);
-    expect(m.notes[0]).toMatch(/not available/);
+    expect(renderMsg(m.notes[0])).toMatch(/not available/);
   });
 });

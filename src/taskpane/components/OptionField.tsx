@@ -13,7 +13,9 @@ import {
   tokens,
 } from "@fluentui/react-components";
 import { OptionDef } from "../../core/types";
+import { OptionText } from "../../i18n";
 import { StyleOption } from "../controller";
+import { useI18n } from "../i18n";
 
 const useStyles = makeStyles({
   list: {
@@ -56,13 +58,17 @@ function withConfigured(options: StyleOption[], refs: string[]): StyleOption[] {
 
 interface Props {
   def: OptionDef;
+  /** Label, help and choice labels in the current language. */
+  text: OptionText;
   value: unknown;
   onChange: (v: unknown) => void;
   styleOptions: StyleOption[];
 }
 
-export function OptionField({ def, value, onChange, styleOptions }: Props) {
+export function OptionField({ def, text, value, onChange, styleOptions }: Props) {
   const s = useStyles();
+  const { ui } = useI18n().t;
+  const { label, help } = text;
   const [draft, setDraft] = React.useState<string | null>(null);
   const [newStyle, setNewStyle] = React.useState("");
 
@@ -71,14 +77,14 @@ export function OptionField({ def, value, onChange, styleOptions }: Props) {
       return (
         <Switch
           checked={value === true}
-          label={def.label}
+          label={label}
           onChange={(_, d) => onChange(d.checked)}
-          title={def.help}
+          title={help}
         />
       );
     case "number":
       return (
-        <Field label={def.label} hint={def.help} size="small">
+        <Field label={label} hint={help} size="small">
           <SpinButton
             size="small"
             value={typeof value === "number" ? value : null}
@@ -93,18 +99,18 @@ export function OptionField({ def, value, onChange, styleOptions }: Props) {
         </Field>
       );
     case "select": {
-      const current = def.choices.find((c) => c.value === value);
+      const choiceLabel = (c: string) => text.choices?.[c] ?? c;
       return (
-        <Field label={def.label} hint={def.help} size="small">
+        <Field label={label} hint={help} size="small">
           <Dropdown
             size="small"
-            value={current?.label ?? ""}
+            value={def.choices.includes(String(value)) ? choiceLabel(String(value)) : ""}
             selectedOptions={[String(value)]}
             onOptionSelect={(_, d) => d.optionValue && onChange(d.optionValue)}
           >
             {def.choices.map((c) => (
-              <Option key={c.value} value={c.value}>
-                {c.label}
+              <Option key={c} value={c}>
+                {choiceLabel(c)}
               </Option>
             ))}
           </Dropdown>
@@ -113,12 +119,12 @@ export function OptionField({ def, value, onChange, styleOptions }: Props) {
     }
     case "text":
     case "textList": {
-      const text = def.type === "textList" ? (Array.isArray(value) ? value.join(", ") : "") : String(value ?? "");
+      const current = def.type === "textList" ? (Array.isArray(value) ? value.join(", ") : "") : String(value ?? "");
       return (
-        <Field label={def.label} hint={def.help} size="small">
+        <Field label={label} hint={help} size="small">
           <Input
             size="small"
-            value={draft ?? text}
+            value={draft ?? current}
             onChange={(_, d) => setDraft(d.value)}
             onBlur={() => {
               if (draft === null) return;
@@ -133,7 +139,7 @@ export function OptionField({ def, value, onChange, styleOptions }: Props) {
       const ref = String(value ?? "");
       const options = withConfigured(styleOptions, ref ? [ref] : []);
       return (
-        <Field label={def.label} hint={def.help} size="small">
+        <Field label={label} hint={help} size="small">
           <Combobox
             size="small"
             freeform
@@ -154,7 +160,7 @@ export function OptionField({ def, value, onChange, styleOptions }: Props) {
             {options.map((o) => (
               <Option key={o.value} value={o.value} text={o.label}>
                 {o.label}
-                {o.inUse && <span className={s.inUse}>in use</span>}
+                {o.inUse && <span className={s.inUse}>{ui.inUse}</span>}
               </Option>
             ))}
           </Combobox>
@@ -166,7 +172,7 @@ export function OptionField({ def, value, onChange, styleOptions }: Props) {
       const options = withConfigured(styleOptions, refs);
       const toggle = (v: string, on: boolean) => onChange(on ? [...refs, v] : refs.filter((r) => r !== v));
       return (
-        <Field label={def.label} hint={def.help ?? "Run a check first to see the styles used in this document."} size="small">
+        <Field label={label} hint={help ?? ui.styleListHint} size="small">
           <div className={s.list}>
             {options.map((o) => (
               <Checkbox
@@ -177,7 +183,7 @@ export function OptionField({ def, value, onChange, styleOptions }: Props) {
                 label={
                   <>
                     {o.label}
-                    {o.inUse && <span className={s.inUse}>in use</span>}
+                    {o.inUse && <span className={s.inUse}>{ui.inUse}</span>}
                   </>
                 }
               />
@@ -186,7 +192,7 @@ export function OptionField({ def, value, onChange, styleOptions }: Props) {
           <div className={s.row}>
             <Input
               size="small"
-              placeholder="Add a style name…"
+              placeholder={ui.addStylePlaceholder}
               value={newStyle}
               onChange={(_, d) => setNewStyle(d.value)}
             />
@@ -198,7 +204,7 @@ export function OptionField({ def, value, onChange, styleOptions }: Props) {
                 setNewStyle("");
               }}
             >
-              Add
+              {ui.add}
             </Button>
           </div>
         </Field>

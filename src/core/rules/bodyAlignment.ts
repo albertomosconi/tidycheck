@@ -1,3 +1,4 @@
+import { msg } from "../../i18n/msg";
 import { isBodyText } from "../analysis";
 import { truncate, wordCount } from "../text";
 import { Alignment, ParagraphInfo, RawIssue, Rule, StyleInfo, StyleSheet } from "../types";
@@ -8,15 +9,6 @@ interface Options extends Record<string, unknown> {
   checkListItems: boolean;
   checkTables: boolean;
 }
-
-const ALIGNED: Record<Alignment, string> = {
-  left: "left-aligned",
-  center: "centered",
-  right: "right-aligned",
-  justify: "justified",
-  distribute: "distributed",
-  other: "aligned differently",
-};
 
 /** A paragraph that is essentially an equation (possibly with a number such as "(3.1)"). */
 const isDisplayEquation = (p: ParagraphInfo) =>
@@ -39,9 +31,6 @@ function alignmentSource(styles: StyleSheet, styleId: string): StyleInfo | undef
  */
 export const bodyAlignment: Rule<Options> = {
   id: "body-alignment",
-  name: "Body text alignment",
-  description:
-    "Body text isn’t aligned as required (justified by default). When the paragraph style is the cause, one issue is reported for the style: change the alignment there.",
   category: "styles",
   defaultSeverity: "warning",
   defaultEnabled: true,
@@ -54,23 +43,12 @@ export const bodyAlignment: Rule<Options> = {
   optionDefs: [
     {
       key: "alignment",
-      label: "Body text alignment",
       type: "select",
-      choices: [
-        { value: "justify", label: "Justified" },
-        { value: "left", label: "Left" },
-        { value: "center", label: "Centered" },
-        { value: "right", label: "Right" },
-      ],
+      choices: ["justify", "left", "center", "right"],
     },
-    {
-      key: "ignoreTitlePage",
-      label: "Ignore the title page",
-      help: "Text before the first heading isn’t checked.",
-      type: "boolean",
-    },
-    { key: "checkListItems", label: "Also check list items", type: "boolean" },
-    { key: "checkTables", label: "Also check text inside tables", type: "boolean" },
+    { key: "ignoreTitlePage", type: "boolean" },
+    { key: "checkListItems", type: "boolean" },
+    { key: "checkTables", type: "boolean" },
   ],
   requiresOoxml: true,
   run({ model, options, shared }) {
@@ -90,11 +68,12 @@ export const bodyAlignment: Rule<Options> = {
       if (direct !== undefined && direct !== styleAlign) {
         issues.push({
           paragraphIndex: p.index,
-          message:
-            `${cap(ALIGNED[direct])} by direct formatting instead of ${ALIGNED[want]}. ` +
-            (styleAlign === want
-              ? `Its style “${p.styleName}” is ${ALIGNED[want]}: clear the direct formatting (Ctrl+Q).`
-              : `Its style “${p.styleName}” is ${ALIGNED[styleAlign]}.`),
+          message: msg("alignmentDirect", {
+            actual: direct,
+            want,
+            style: p.styleName,
+            styleAlignment: styleAlign,
+          }),
         });
         continue;
       }
@@ -108,17 +87,18 @@ export const bodyAlignment: Rule<Options> = {
       issues.push({
         paragraphIndex: first.index,
         // The count goes in the snippet, not the message: the message is part of the issue's id.
-        message:
-          `Style “${first.styleName}” is ${ALIGNED[actual]}${inherited ? ` (inherited from “${inherited}”)` : ""}, ` +
-          `so its paragraphs aren’t ${ALIGNED[want]}. Change the alignment in ${inherited ? `“${inherited}”` : "the style"} (Modify Style).`,
+        message: msg("alignmentStyle", {
+          style: first.styleName,
+          actual,
+          want,
+          inherited: inherited ?? undefined,
+        }),
         snippet:
           count === 1
             ? truncate(first.text, 90)
-            : `${count} paragraphs, from “${truncate(first.text, 60)}”`,
+            : msg("snippetParagraphs", { count, text: truncate(first.text, 60) }),
       });
     }
     return issues;
   },
 };
-
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1);

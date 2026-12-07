@@ -1,3 +1,4 @@
+import { msg } from "../../i18n/msg";
 import { CaptionInfo, RawIssue, Rule } from "../types";
 
 interface Options extends Record<string, unknown> {
@@ -25,20 +26,11 @@ function majority(values: string[], preferred?: string): string | undefined {
  */
 export const captionMixedLabels: Rule<Options> = {
   id: "caption-mixed-labels",
-  name: "Mixed caption labels",
-  description:
-    "Captions of the same kind use different labels (e.g. “Figure” and “Fig.”), or different numbering sequences. The accepted labels are set under Document conventions; if none are set, the most common label wins.",
   category: "captions",
   defaultSeverity: "warning",
   defaultEnabled: true,
   defaultOptions: { checkSequences: true },
-  optionDefs: [
-    {
-      key: "checkSequences",
-      label: "Also check numbering sequences (SEQ field names)",
-      type: "boolean",
-    },
-  ],
+  optionDefs: [{ key: "checkSequences", type: "boolean" }],
   requiresOoxml: true,
   run({ shared, conventions, options }) {
     const issues: RawIssue[] = [];
@@ -46,7 +38,6 @@ export const captionMixedLabels: Rule<Options> = {
     for (const kind of ["figure", "table"] as const) {
       const list = all.filter((c: CaptionInfo) => c.kind === kind);
       const accepted = kind === "figure" ? conventions.figureLabels : conventions.tableLabels;
-      const noun = kind === "figure" ? "figure" : "table";
 
       const labelled = list.filter((c) => c.label);
       const preferred = accepted.length
@@ -57,7 +48,11 @@ export const captionMixedLabels: Rule<Options> = {
         if (ok) continue;
         issues.push({
           paragraphIndex: c.index,
-          message: `Caption label “${c.label}” differs from “${preferred}” used for ${noun}s.`,
+          message: msg("captionLabelDiffers", {
+            label: String(c.label),
+            preferred: String(preferred),
+            kind,
+          }),
           highlightText: c.label,
         });
       }
@@ -70,7 +65,7 @@ export const captionMixedLabels: Rule<Options> = {
           if (!id || id === main) continue;
           issues.push({
             paragraphIndex: c.index,
-            message: `Numbered with the sequence “${id}” while other ${noun} captions use “${main}” – Word numbers the two separately.`,
+            message: msg("captionSequenceDiffers", { id, main: String(main), kind }),
           });
         }
       }

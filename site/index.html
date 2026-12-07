@@ -4,9 +4,46 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>TidyCheck for Word</title>
+    <script>
+      // Language: the visitor's choice (kept in this browser), else the system/browser language, else English.
+      // Runs before the page is drawn, so the other language never flashes. Without JavaScript: English.
+      window.tidyLang = (function () {
+        var KEY = "tidycheck.lang";
+        var TITLES = { en: "TidyCheck for Word", it: "TidyCheck per Word" };
+        function match(tag) {
+          var base = String(tag || "").toLowerCase().split(/[-_]/)[0];
+          return TITLES[base] ? base : null;
+        }
+        function system() {
+          var list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+          for (var i = 0; i < list.length; i++) if (match(list[i])) return match(list[i]);
+          return "en";
+        }
+        function stored() {
+          try {
+            return match(localStorage.getItem(KEY));
+          } catch (e) {
+            return null;
+          }
+        }
+        function store(choice) {
+          try {
+            if (choice === "auto") localStorage.removeItem(KEY);
+            else localStorage.setItem(KEY, choice);
+          } catch (e) {}
+        }
+        function apply(lang) {
+          document.documentElement.lang = lang;
+          document.title = TITLES[lang];
+        }
+        apply(stored() || system());
+        return { system: system, stored: stored, store: store, apply: apply };
+      })();
+    </script>
     <link rel="icon" href="assets/icon-32.png" />
     <style>
       :root {
+        color-scheme: light dark;
         --fg: #1b1b1b; --muted: #5c5c5c; --bg: #ffffff; --card: #f4f6fa; --line: #d5dbe5;
         --accent: #185abd; --accent-fg: #ffffff; --ok: #107c10;
       }
@@ -16,9 +53,16 @@
           --accent: #7fb0ff; --accent-fg: #10141a; --ok: #6ccb5f;
         }
       }
+      /* Only the page's language is shown (both are in the HTML). */
+      html[lang="it"] [lang="en"], html:not([lang="it"]) [lang="it"] { display: none !important; }
+      [hidden] { display: none !important; }
       * { box-sizing: border-box; }
       body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 "Segoe UI", system-ui, sans-serif; }
-      main { max-width: 680px; margin: 0 auto; padding: 32px 16px 48px; }
+      main { max-width: 680px; margin: 0 auto; padding: 16px 16px 48px; }
+      .lang-picker { display: flex; justify-content: flex-end; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 12px; }
+      .lang-picker select {
+        font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px;
+      }
       header { display: flex; gap: 14px; align-items: center; }
       header img { width: 48px; height: 48px; flex: none; }
       h1 { margin: 0; font-size: 28px; line-height: 1.2; }
@@ -41,7 +85,7 @@
         padding: 9px 18px; background: var(--accent); color: var(--accent-fg); margin-top: 8px;
       }
       button.secondary { background: transparent; color: var(--accent); padding: 5px 12px; }
-      button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+      button:focus-visible, select:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
       .status { color: var(--ok); font-weight: 600; margin-left: 10px; }
       kbd {
         font: 600 14px "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--fg); white-space: nowrap;
@@ -61,74 +105,191 @@
   </head>
   <body>
     <main>
-      <header>
-        <img src="assets/icon-64.png" alt="" />
-        <div>
-          <h1>TidyCheck for Word</h1>
-          <p class="muted" style="margin: 2px 0 0">Finds heading, caption and style problems in long documents and jumps to each one.</p>
-        </div>
-      </header>
+      <div class="lang-picker" id="lang-picker" hidden>
+        <label for="lang"><span lang="en">Language</span><span lang="it">Lingua</span></label>
+        <select id="lang">
+          <option value="auto"></option>
+          <option value="en">English</option>
+          <option value="it">Italiano</option>
+        </select>
+      </div>
 
-      <p id="not-windows" class="notice" hidden>
-        This installer is for <strong>Word on Windows</strong>. Open this page on the Windows computer where you use Word.
-      </p>
+      <!-- ============================================================ English -->
+      <div lang="en">
+        <header>
+          <img src="assets/icon-64.png" alt="" />
+          <div>
+            <h1>TidyCheck for Word</h1>
+            <p class="muted" style="margin: 2px 0 0">Finds heading, caption and style problems in long documents and jumps to each one.</p>
+          </div>
+        </header>
 
-      <section class="card" aria-labelledby="install">
-        <h2 id="install">Install in three steps</h2>
-        <ol class="steps">
-          <li>
-            <div class="step">Copy the install command</div>
-            <button type="button" data-copy="install-cmd">Copy install command</button><span class="status" role="status"></span>
-          </li>
-          <li>
-            <div class="step">Press <kbd>&#8862; Win</kbd> + <kbd>R</kbd>, then <kbd>Ctrl</kbd> + <kbd>V</kbd>, then <kbd>Enter</kbd></div>
-            <p class="muted">A black window opens and says <em>%DONE_MESSAGE%</em> You can close it.</p>
-          </li>
-          <li>
-            <div class="step">Close Word completely and open it again</div>
-            <p class="muted">The <strong>Check Document</strong> button is now at the right end of the <strong>Home</strong> tab.</p>
-          </li>
-        </ol>
-      </section>
-
-      <details>
-        <summary>What does the command do?</summary>
-        <p>
-          It saves the add-in's description file in your user folder (<code>TidyCheck.xml</code>) and tells Word where to find it.
-          It only uses programs that come with Windows, changes nothing outside your own Windows account and needs no administrator
-          rights. TidyCheck itself runs inside Word from this website, and your documents never leave your computer.
+        <p class="notice not-windows" hidden>
+          This installer is for <strong>Word on Windows</strong>. Open this page on the Windows computer where you use Word.
         </p>
-        <pre id="install-cmd">%INSTALL_CMD%</pre>
-      </details>
 
-      <details>
-        <summary>Remove TidyCheck</summary>
-        <p>Copy this command, run it the same way (<kbd>&#8862; Win</kbd> + <kbd>R</kbd>, <kbd>Ctrl</kbd> + <kbd>V</kbd>, <kbd>Enter</kbd>) and restart Word.</p>
-        <pre id="uninstall-cmd">%UNINSTALL_CMD%</pre>
-        <button type="button" class="secondary" data-copy="uninstall-cmd">Copy remove command</button><span class="status" role="status"></span>
-      </details>
+        <section class="card" aria-labelledby="install-en">
+          <h2 id="install-en">Install in three steps</h2>
+          <ol class="steps">
+            <li>
+              <div class="step">Copy the install command</div>
+              <button type="button" data-copy="install-cmd-en">Copy install command</button><span class="status" role="status"></span>
+            </li>
+            <li>
+              <div class="step">Press <kbd>&#8862; Win</kbd> + <kbd>R</kbd>, then <kbd>Ctrl</kbd> + <kbd>V</kbd>, then <kbd>Enter</kbd></div>
+              <p class="muted">A black window opens and says <em>%DONE_MESSAGE_EN%</em> You can close it.</p>
+            </li>
+            <li>
+              <div class="step">Close Word completely and open it again</div>
+              <p class="muted">The <strong>Check Document</strong> button is now at the right end of the <strong>Home</strong> tab.</p>
+            </li>
+          </ol>
+        </section>
 
-      <details>
-        <summary>For IT administrators: install it for everyone</summary>
-        <p>
-          In the <strong>Microsoft 365 admin center</strong> &rarr; <strong>Settings</strong> &rarr; <strong>Integrated apps</strong> &rarr;
-          <strong>Upload custom apps</strong>, choose <em>Office Add-in</em> and give the manifest link:
+        <details>
+          <summary>What does the command do?</summary>
+          <p>
+            It saves the add-in's description file in your user folder (<code>TidyCheck.xml</code>) and tells Word where to find it.
+            It only uses programs that come with Windows, changes nothing outside your own Windows account and needs no administrator
+            rights. TidyCheck itself runs inside Word from this website, and your documents never leave your computer.
+          </p>
+          <pre id="install-cmd-en">%INSTALL_CMD_EN%</pre>
+        </details>
+
+        <details>
+          <summary>Remove TidyCheck</summary>
+          <p>Copy this command, run it the same way (<kbd>&#8862; Win</kbd> + <kbd>R</kbd>, <kbd>Ctrl</kbd> + <kbd>V</kbd>, <kbd>Enter</kbd>) and restart Word.</p>
+          <pre id="uninstall-cmd-en">%UNINSTALL_CMD_EN%</pre>
+          <button type="button" class="secondary" data-copy="uninstall-cmd-en">Copy remove command</button><span class="status" role="status"></span>
+        </details>
+
+        <details>
+          <summary>For IT administrators: install it for everyone</summary>
+          <p>
+            In the <strong>Microsoft 365 admin center</strong> &rarr; <strong>Settings</strong> &rarr; <strong>Integrated apps</strong> &rarr;
+            <strong>Upload custom apps</strong>, choose <em>Office Add-in</em> and give the manifest link:
+          </p>
+          <pre>%BASE_URL%manifest.xml</pre>
+          <p>The button then appears in Word for the assigned users within a day, with nothing for them to do.</p>
+        </details>
+
+        <footer class="muted">
+          <p>
+            You need Word for Microsoft 365, Word 2021 or Word 2019 on Windows. Updates arrive automatically when Word starts.
+            <!--guide--><a href="%GUIDE_URL%">Full guide and troubleshooting</a>.<!--/guide-->
+          </p>
+          <p>Version %VERSION%</p>
+        </footer>
+      </div>
+
+      <!-- ============================================================ Italiano -->
+      <div lang="it">
+        <header>
+          <img src="assets/icon-64.png" alt="" />
+          <div>
+            <h1>TidyCheck per Word</h1>
+            <p class="muted" style="margin: 2px 0 0">Trova i problemi di titoli, didascalie e stili nei documenti lunghi e ti porta a ciascuno.</p>
+          </div>
+        </header>
+
+        <p class="notice not-windows" hidden>
+          Questa installazione è per <strong>Word su Windows</strong>. Apri questa pagina sul computer Windows in cui usi Word.
         </p>
-        <pre>%BASE_URL%manifest.xml</pre>
-        <p>The button then appears in Word for the assigned users within a day, with nothing for them to do.</p>
-      </details>
 
-      <footer class="muted">
-        <p>
-          You need Word for Microsoft 365, Word 2021 or Word 2019 on Windows. Updates arrive automatically when Word starts.
-          <!--guide--><a href="%GUIDE_URL%">Full guide and troubleshooting</a>.<!--/guide-->
-        </p>
-        <p>Version %VERSION%</p>
-      </footer>
+        <section class="card" aria-labelledby="install-it">
+          <h2 id="install-it">Installa in tre passaggi</h2>
+          <ol class="steps">
+            <li>
+              <div class="step">Copia il comando di installazione</div>
+              <button type="button" data-copy="install-cmd-it">Copia il comando di installazione</button><span class="status" role="status"></span>
+            </li>
+            <li>
+              <div class="step">Premi <kbd>&#8862; Win</kbd> + <kbd>R</kbd>, poi <kbd>Ctrl</kbd> + <kbd>V</kbd>, poi <kbd>Invio</kbd></div>
+              <p class="muted">Si apre una finestra nera con il messaggio <em>%DONE_MESSAGE_IT%</em> Puoi chiuderla.</p>
+            </li>
+            <li>
+              <div class="step">Chiudi completamente Word e riaprilo</div>
+              <p class="muted">
+                Il pulsante <strong>Controlla documento</strong> (<em>Check Document</em> se Word è in inglese) si trova ora
+                all’estremità destra della scheda <strong>Home</strong>.
+              </p>
+            </li>
+          </ol>
+        </section>
+
+        <details>
+          <summary>Che cosa fa il comando?</summary>
+          <p>
+            Salva il file di descrizione del componente aggiuntivo nella tua cartella utente (<code>TidyCheck.xml</code>) e indica
+            a Word dove trovarlo. Usa solo programmi inclusi in Windows, non modifica nulla al di fuori del tuo account di Windows e
+            non richiede diritti di amministratore. TidyCheck funziona dentro Word a partire da questo sito, e i tuoi documenti non
+            lasciano mai il tuo computer.
+          </p>
+          <pre id="install-cmd-it">%INSTALL_CMD_IT%</pre>
+        </details>
+
+        <details>
+          <summary>Rimuovere TidyCheck</summary>
+          <p>Copia questo comando, eseguilo allo stesso modo (<kbd>&#8862; Win</kbd> + <kbd>R</kbd>, <kbd>Ctrl</kbd> + <kbd>V</kbd>, <kbd>Invio</kbd>) e riavvia Word.</p>
+          <pre id="uninstall-cmd-it">%UNINSTALL_CMD_IT%</pre>
+          <button type="button" class="secondary" data-copy="uninstall-cmd-it">Copia il comando di rimozione</button><span class="status" role="status"></span>
+        </details>
+
+        <details>
+          <summary>Per gli amministratori IT: installarlo per tutti</summary>
+          <p>
+            Nell’<strong>interfaccia di amministrazione di Microsoft 365</strong> &rarr; <strong>Impostazioni</strong> &rarr;
+            <strong>App integrate</strong> &rarr; <strong>Carica app personalizzate</strong>, scegli <em>Componente aggiuntivo di Office</em>
+            e indica il link del manifest:
+          </p>
+          <pre>%BASE_URL%manifest.xml</pre>
+          <p>Il pulsante compare poi in Word per gli utenti assegnati entro un giorno, senza che debbano fare nulla.</p>
+        </details>
+
+        <footer class="muted">
+          <p>
+            Serve Word per Microsoft 365, Word 2021 o Word 2019 su Windows. Gli aggiornamenti arrivano automaticamente all’avvio di Word.
+            <!--guide--><a href="%GUIDE_URL%">Guida completa e risoluzione dei problemi (in inglese)</a>.<!--/guide-->
+          </p>
+          <p>Versione %VERSION%</p>
+        </footer>
+      </div>
     </main>
     <script>
+      var TEXT = {
+        en: { auto: "Automatic", copied: "✓ Copied", pressCopy: "Press Ctrl+C to copy" },
+        it: { auto: "Automatica", copied: "✓ Copiato", pressCopy: "Premi Ctrl+C per copiare" },
+      };
+      var NAMES = { en: "English", it: "Italiano" };
+      var text = function () {
+        return TEXT[document.documentElement.lang] || TEXT.en;
+      };
+
+      // Language picker: Automatic (follows the system), English, Italiano.
+      var picker = document.getElementById("lang");
+      function showLanguage() {
+        var choice = picker.value;
+        tidyLang.apply(choice === "auto" ? tidyLang.system() : choice);
+        picker.options[0].textContent = text().auto + " (" + NAMES[tidyLang.system()] + ")";
+        document.querySelectorAll(".status").forEach(function (s) {
+          s.textContent = "";
+        });
+      }
+      picker.value = tidyLang.stored() || "auto";
+      picker.addEventListener("change", function () {
+        tidyLang.store(picker.value);
+        showLanguage();
+      });
+      window.addEventListener("languagechange", showLanguage);
+      showLanguage();
+      document.getElementById("lang-picker").hidden = false;
+
       var ua = navigator.userAgent;
-      if (!/Windows/.test(ua) || /Windows Phone/.test(ua)) document.getElementById("not-windows").hidden = false;
+      if (!/Windows/.test(ua) || /Windows Phone/.test(ua)) {
+        document.querySelectorAll(".not-windows").forEach(function (n) {
+          n.hidden = false;
+        });
+      }
 
       document.querySelectorAll("button[data-copy]").forEach(function (button) {
         var status = button.nextElementSibling;
@@ -136,12 +297,12 @@
         function selectForManualCopy() {
           source.closest("details").open = true;
           getSelection().selectAllChildren(source);
-          status.textContent = "Press Ctrl+C to copy";
+          status.textContent = text().pressCopy;
         }
         button.addEventListener("click", function () {
           if (!navigator.clipboard) return selectForManualCopy();
           navigator.clipboard.writeText(source.textContent).then(function () {
-            status.textContent = "✓ Copied";
+            status.textContent = text().copied;
           }, selectForManualCopy);
         });
       });

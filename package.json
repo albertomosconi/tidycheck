@@ -1,6 +1,6 @@
 {
   "name": "tidycheck",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "config": {
     "app_to_debug": "word",

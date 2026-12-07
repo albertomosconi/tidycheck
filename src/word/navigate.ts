@@ -7,6 +7,7 @@
  *   3. otherwise by searching for the same text nearest to the stored index ("moved").
  */
 import { normText } from "../core/text";
+import { Msg, msg } from "../i18n/msg";
 import { IssueTarget } from "../core/types";
 import { Capabilities } from "./capabilities";
 
@@ -16,7 +17,7 @@ export interface NavResult {
   status: NavStatus;
   /** Index where the paragraph was found (for "moved"). */
   index?: number;
-  message?: string;
+  message?: Msg;
 }
 
 function textMatches(texts: string[], i: number, key: string, nextKey: string): boolean {
@@ -126,8 +127,7 @@ export async function navigateTo(target: IssueTarget, caps: Capabilities): Promi
       if (!para) {
         return {
           status: "notFound",
-          message:
-            "This paragraph can’t be found any more – it was probably edited or deleted. Run the check again.",
+          message: msg("navNotFound"),
         } as NavResult;
       }
 
@@ -147,14 +147,16 @@ export async function navigateTo(target: IssueTarget, caps: Capabilities): Promi
       await context.sync();
 
       if (result.status === "moved") {
-        result.message = `The document changed since the check: this paragraph moved (from #${target.paragraphIndex + 1} to #${(result.index ?? 0) + 1}). Run the check again to refresh the list.`;
+        result.message = msg("navMoved", {
+          from: target.paragraphIndex + 1,
+          to: (result.index ?? 0) + 1,
+        });
       } else if (result.status === "edited") {
-        result.message =
-          "This paragraph was edited after the check. Run the check again to see if the problem is fixed.";
+        result.message = msg("navEdited");
       }
       return result;
     });
   } catch (e) {
-    return { status: "error", message: "Could not select the paragraph: " + (e as Error).message };
+    return { status: "error", message: msg("navFailed", { error: (e as Error).message }) };
   }
 }
