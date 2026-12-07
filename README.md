@@ -246,8 +246,9 @@ The add-in is a set of static files; any HTTPS static host works.
 to `%APPDATA%\TidyCheck.xml` and registers it under `HKCU\Software\Microsoft\Office\16.0\WEF\Developer`
 (value `TidyCheck`), which Word reads at startup: no admin rights, network share or Trust Center needed. The
 value must be a local path (Word ignores an https URL there), and the Run box takes at most 259 characters,
-so the build drops the custom success message for a longer `ADDIN_BASE_URL` and fails if the command still
-doesn't fit. The English and Italian pages each have their own commands, which print their messages in that
+counted after it expands `%VARIABLES%`. So the commands write `!APPDATA!`, which only `cmd /v` expands, and
+their length doesn't depend on the user name; the build drops the custom success message for a longer
+`ADDIN_BASE_URL` and fails if the command still doesn't fit. The English and Italian pages each have their own commands, which print their messages in that
 language (`COMMAND_TEXTS`). When built in GitHub Actions the page links to INSTALL.md on GitHub; local builds
 leave the link out.
 

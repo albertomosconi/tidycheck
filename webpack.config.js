@@ -17,21 +17,26 @@ function productionUrl() {
   return url.endsWith("/") ? url : url + "/";
 }
 
-/** The Windows+R box ignores everything after this many characters. */
+/**
+ * The Windows+R box ignores everything after this many characters, counted after it expands %VARIABLES%.
+ * So the commands use !APPDATA!, which only cmd /v expands: their length is then the same on every machine
+ * (with %APPDATA%, a long user name pushed the end of the command, or even the registered path, past the limit).
+ */
 const RUN_BOX_MAX = 259;
 
 /**
  * What the commands print, per language of the start page. ASCII only (the console's code page may lack
- * accented letters). `regDone` is reg.exe's own message, which Windows prints in its own language.
+ * accented letters) and no "!" (cmd /v drops it). `regDone` is reg.exe's own message, which Windows prints
+ * in its own language.
  */
 const COMMAND_TEXTS = {
   en: {
-    done: "Done! Close Word and open it again.",
+    done: "Done. Close Word and open it again.",
     regDone: "The operation completed successfully.",
     removed: "TidyCheck is removed. Close Word and open it again.",
   },
   it: {
-    done: "Fatto! Chiudi Word e riaprilo.",
+    done: "Fatto. Chiudi Word e riaprilo.",
     regDone: "Operazione completata.",
     removed: "TidyCheck rimosso. Chiudi Word e riaprilo.",
   },
@@ -45,9 +50,16 @@ const COMMAND_TEXTS = {
  * (an https URL there doesn't load the add-in).
  */
 function endUserCommands(baseUrl, texts) {
+  for (const s of [baseUrl, texts.done, texts.removed]) {
+    if (/[%!^&|<>"]/.test(s)) {
+      throw new Error(
+        `[tidycheck] ${JSON.stringify(s)} goes into a Windows+R command: it can't contain % ! ^ & | < > "`
+      );
+    }
+  }
   const key = String.raw`HKCU\Software\Microsoft\Office\16.0\WEF\Developer`;
-  const file = String.raw`"%APPDATA%\TidyCheck.xml"`;
-  const core = `cmd /k curl -fsSo ${file} ${baseUrl}manifest.xml && reg add ${key} /f /v TidyCheck /d ${file}`;
+  const file = String.raw`"!APPDATA!\TidyCheck.xml"`;
+  const core = `cmd /v /k curl -fsSo ${file} ${baseUrl}manifest.xml && reg add ${key} /f /v TidyCheck /d ${file}`;
   // With a long base URL, fall back to reg's own success message rather than a command the box would cut off.
   const variants = [
     { install: `${core} >nul && echo ${texts.done}`, done: texts.done },
@@ -59,7 +71,7 @@ function endUserCommands(baseUrl, texts) {
       `[tidycheck] Install command is ${core.length} characters, the Windows+R box takes ${RUN_BOX_MAX}: use a shorter ADDIN_BASE_URL.`
     );
   }
-  const uninstall = `cmd /k reg delete ${key} /f /v TidyCheck >nul && del ${file} && echo ${texts.removed}`;
+  const uninstall = `cmd /v /k reg delete ${key} /f /v TidyCheck >nul && del ${file} && echo ${texts.removed}`;
   return { ...fit, uninstall };
 }
 

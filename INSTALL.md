@@ -17,7 +17,7 @@ from its website.
 1. On the Windows computer where you use Word, open the TidyCheck page you were given
    (it looks like `https://<name>.github.io/tidycheck/`) and click **Copy install command**.
 2. Press **Windows key + R**, then **Ctrl + V**, then **Enter**.
-   A black window opens and says *Done! Close Word and open it again.* You can close it.
+   A black window opens and says *Done. Close Word and open it again.* You can close it.
 3. Close Word completely (all Word windows) and open it again.
 
 The **Check Document** button is now at the right end of the **Home** tab (group *TidyCheck*).
@@ -117,7 +117,7 @@ On the TidyCheck page open **Remove TidyCheck**, copy the command and run it the
 (**Windows key + R**, **Ctrl + V**, **Enter**), then restart Word. The command is:
 
 ```
-cmd /k reg delete HKCU\Software\Microsoft\Office\16.0\WEF\Developer /f /v TidyCheck >nul && del "%APPDATA%\TidyCheck.xml" && echo TidyCheck is removed. Close Word and open it again.
+cmd /v /k reg delete HKCU\Software\Microsoft\Office\16.0\WEF\Developer /f /v TidyCheck >nul && del "!APPDATA!\TidyCheck.xml" && echo TidyCheck is removed. Close Word and open it again.
 ```
 
 If you used the shared folder: **Home** → **Add-ins** → **More Add-ins** → **MY ADD-INS**, right-click
