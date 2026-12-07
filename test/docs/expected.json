@@ -118,6 +118,14 @@
    "text": "effectconsistenteffectrobustmo"
   },
   {
+   "rule": "body-direct-formatting",
+   "text": "estimatepreviousapproachconsis"
+  },
+  {
+   "rule": "body-alignment",
+   "text": "estimatepreviousapproachconsis"
+  },
+  {
    "rule": "empty-paragraphs",
    "text": ""
   },

@@ -30,6 +30,7 @@ Every check can be switched off, has a configurable severity and its own options
 | Mixed caption labels | `caption-mixed-labels` | warning | "Fig." vs "Figure", or different SEQ identifiers for the same kind. |
 | Style not allowed | `style-not-allowed` | info | Paragraph style not on the allowed list (pick from the document's styles). |
 | Direct formatting in body text | `body-direct-formatting` | info | Direct formatting in body paragraphs; bold/italic on a few words is ignored by default. |
+| Body text alignment | `body-alignment` | warning | Body text not justified (or left/centered/right, configurable). A style that isn't aligned that way is reported once, naming the style it inherits the alignment from; paragraphs aligned by hand are reported one by one. The title page (before the first heading), tables, equations, headings and captions are skipped. |
 | Empty paragraphs for spacing | `empty-paragraphs` | info | More than *N* empty paragraphs in a row. |
 | Manual page break before heading | `page-break-before-heading` | info | Page-break characters before a heading instead of "page break before" in the style. |
 

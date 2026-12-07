@@ -3,6 +3,7 @@
  * (the order here is the order shown in the side panel). See README.md › "Adding a rule".
  */
 import { OptionValues, Rule } from "../types";
+import { bodyAlignment } from "./bodyAlignment";
 import { bodyDirectFormatting } from "./bodyDirectFormatting";
 import { captionDirectFormatting } from "./captionDirectFormatting";
 import { captionManualNumber } from "./captionManualNumber";
@@ -37,6 +38,7 @@ export const ALL_RULES: Rule[] = [
   // Styles and formatting
   r(styleNotAllowed),
   r(bodyDirectFormatting),
+  r(bodyAlignment),
   r(emptyParagraphs),
   r(pageBreakBeforeHeading),
 ];

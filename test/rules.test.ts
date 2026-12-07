@@ -23,8 +23,8 @@ import {
 const BODY = "This is an ordinary body paragraph with enough words to look like real running text in a thesis.";
 
 /** Runs a single rule on a body fragment and returns its issues. */
-function check(ruleId: string, body: string | string[], tweak?: (c: LinterConfig) => void) {
-  const model = modelFromXml(Array.isArray(body) ? body.join("") : body, STYLES_XML, THEME_XML);
+function check(ruleId: string, body: string | string[], tweak?: (c: LinterConfig) => void, stylesXml = STYLES_XML) {
+  const model = modelFromXml(Array.isArray(body) ? body.join("") : body, stylesXml, THEME_XML);
   const cfg = defaultConfig(ALL_RULES);
   if (!cfg.rules[ruleId]) throw new Error(`unknown rule ${ruleId}`);
   for (const id of Object.keys(cfg.rules)) cfg.rules[id].enabled = id === ruleId;
@@ -341,6 +341,91 @@ describe("body-direct-formatting", () => {
   });
   test("headings and captions are left to their own rules", () => {
     expect(check(R, [p(run("A", { color: "FF0000" }), { style: "Heading1" }), figure(), caption("Figure", "Figure", 1, "x", "Caption", { color: "FF0000" })])).toHaveLength(0);
+  });
+});
+
+describe("body-alignment", () => {
+  const R = "body-alignment";
+  // Normal justified, plus a custom body style that is centered.
+  const JUSTIFIED = STYLES_XML.replace(
+    `<w:name w:val="Normal"/></w:style>`,
+    `<w:name w:val="Normal"/><w:pPr><w:jc w:val="both"/></w:pPr></w:style>` +
+      `<w:style w:type="paragraph" w:customStyle="1" w:styleId="Motto"><w:name w:val="Motto"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/></w:pPr></w:style>`
+  );
+  const jc = (val: string) => ({ pPr: `<w:jc w:val="${val}"/>` });
+  const H1 = h(1, "Introduction");
+
+  test("a left-aligned style is reported once, at its first paragraph, with the count in the snippet", () => {
+    const issues = check(R, [H1, p("First body paragraph."), p(BODY), p(BODY)]);
+    expect(issues).toHaveLength(1);
+    expect(issues[0].target.paragraphIndex).toBe(1);
+    expect(issues[0].message).toBe(
+      "Style “Normal” is left-aligned, so its paragraphs aren’t justified. Change the alignment in the style (Modify Style)."
+    );
+    expect(issues[0].snippet).toBe("3 paragraphs, from “First body paragraph.”");
+  });
+  test("an inherited alignment names the style where it is set", () => {
+    const issues = check(R, [H1, p(BODY), p(BODY, { style: "BoldBody" })]);
+    expect(issues.map((i) => i.message)).toEqual([
+      expect.stringContaining("Style “Normal” is left-aligned, so"),
+      "Style “Bold Body” is left-aligned (inherited from “Normal”), so its paragraphs aren’t justified. Change the alignment in “Normal” (Modify Style).",
+    ]);
+  });
+  test("the style issue keeps its id when paragraphs are added", () => {
+    const a = check(R, [H1, p("First body paragraph."), p(BODY)]);
+    const b = check(R, [H1, p("First body paragraph."), p(BODY), p(BODY), p(BODY)]);
+    expect(a[0].id).toBe(b[0].id);
+  });
+  test("justified style: only paragraphs aligned by direct formatting are reported", () => {
+    expect(check(R, [H1, p(BODY), p(BODY, jc("both"))], undefined, JUSTIFIED)).toHaveLength(0);
+    const issues = check(R, [H1, p(BODY), p(BODY, jc("center")), p(BODY, jc("left"))], undefined, JUSTIFIED);
+    expect(issues.map((i) => [i.target.paragraphIndex, i.message])).toEqual([
+      [2, "Centered by direct formatting instead of justified. Its style “Normal” is justified: clear the direct formatting (Ctrl+Q)."],
+      [3, expect.stringContaining("Left-aligned by direct formatting instead of justified.")],
+    ]);
+  });
+  test("a style that isn't justified, and direct formatting on top of it", () => {
+    const issues = check(R, [H1, p(BODY, { style: "Motto" }), p(BODY, { style: "Motto", pPr: `<w:jc w:val="right"/>` })], undefined, JUSTIFIED);
+    expect(issues.map((i) => i.message)).toEqual([
+      expect.stringContaining("Style “Motto” is centered"),
+      "Right-aligned by direct formatting instead of justified. Its style “Motto” is centered.",
+    ]);
+    // Direct alignment equal to the style's counts as the style's alignment.
+    expect(check(R, [H1, p(BODY, { style: "Motto", pPr: `<w:jc w:val="center"/>` })], undefined, JUSTIFIED)[0].message).toContain("Style “Motto”");
+  });
+  test("the required alignment is configurable", () => {
+    expect(check(R, [H1, p(BODY)], opt(R, { alignment: "left" }))).toHaveLength(0);
+    expect(check(R, [H1, p(BODY)], opt(R, { alignment: "left" }), JUSTIFIED)[0].message).toContain("is justified, so its paragraphs aren’t left-aligned");
+    expect(check(R, [H1, p(BODY, jc("center"))], opt(R, { alignment: "center" }))).toHaveLength(0);
+  });
+  test("title page (before the first heading) is ignored unless switched on; no headings: everything is checked", () => {
+    const titlePage = [p("University of Somewhere", jc("center")), p("A Thesis", jc("center"))];
+    expect(check(R, [...titlePage, H1, p(BODY)], undefined, JUSTIFIED)).toHaveLength(0);
+    expect(check(R, [...titlePage, H1, p(BODY)], opt(R, { ignoreTitlePage: false }), JUSTIFIED)).toHaveLength(2);
+    expect(check(R, titlePage, undefined, JUSTIFIED)).toHaveLength(2);
+  });
+  test("headings, captions, title, pictures, equations and tables are not body text", () => {
+    const eq = `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>E=mc2</m:t></m:r></m:oMath>${run("(3.1)")}</w:p>`;
+    const body = [
+      H1,
+      p("Centered heading", { style: "Heading2", pPr: `<w:jc w:val="center"/>` }),
+      p("Big title", { style: "Title", pPr: `<w:jc w:val="center"/>` }),
+      p(picture(), jc("center")),
+      caption("Figure", "Figure", 1, "A picture."),
+      eq,
+      table([[p("cell", jc("center"))]]),
+    ];
+    expect(check(R, body, undefined, JUSTIFIED)).toHaveLength(0);
+    expect(check(R, body, opt(R, { checkTables: true }), JUSTIFIED)).toHaveLength(1);
+  });
+  test("list items are checked unless switched off", () => {
+    const item = p(BODY, { pPr: `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:jc w:val="left"/>` });
+    expect(check(R, [H1, item], undefined, JUSTIFIED)).toHaveLength(1);
+    expect(check(R, [H1, item], opt(R, { checkListItems: false }), JUSTIFIED)).toHaveLength(0);
+  });
+  test("distributed is not justified; unknown alignment values are not reported", () => {
+    expect(check(R, [H1, p(BODY, jc("distribute"))], undefined, JUSTIFIED)[0].message).toContain("Distributed by direct formatting");
+    expect(check(R, [H1, p(BODY, jc("highKashida"))], undefined, JUSTIFIED)).toHaveLength(0);
   });
 });
 

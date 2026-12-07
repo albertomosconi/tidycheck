@@ -1,4 +1,4 @@
-import { NON_BODY_STYLE } from "../analysis";
+import { isBodyText } from "../analysis";
 import { describeDiffs, directFormattingDiffs, firstSample } from "../formatting";
 import { RawIssue, Rule } from "../types";
 
@@ -58,13 +58,9 @@ export const bodyDirectFormatting: Rule<Options> = {
   requiresOoxml: true,
   run({ model, options, shared }) {
     const issues: RawIssue[] = [];
-    const captions = shared.captions();
     for (const p of model.paragraphs) {
-      if (!p.hasOoxml || p.headingLevel !== null) continue;
-      if (p.inTable && !options.checkTables) continue;
-      if (p.builtInKey && NON_BODY_STYLE.test(p.builtInKey)) continue;
-      if (shared.isCaptionStyle(p.styleId) || captions.get(p.index)?.isCaption) continue;
-      if (!p.text.trim()) continue; // picture-only paragraphs are not body text
+      if (!p.hasOoxml || (p.inTable && !options.checkTables)) continue;
+      if (!isBodyText(p, shared)) continue;
       const diffs = directFormattingDiffs(p, model.styles, {
         ignoreEmphasis: options.ignoreEmphasis,
         emphasisMaxWords: options.emphasisMaxWords,

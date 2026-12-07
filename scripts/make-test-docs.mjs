@@ -273,6 +273,10 @@ async function save(name, doc) {
   zip.file("word/document.xml", xml);
   let styles = await zip.file("word/styles.xml").async("string");
   for (const id of CUSTOM_STYLE_IDS) styles = styles.replace(`w:styleId="${id}"`, `w:customStyle="1" w:styleId="${id}"`);
+  // Body text is justified, as most thesis templates require (and body-alignment expects by default).
+  const normal = /(<w:style w:type="paragraph" w:styleId="Normal"[^>]*>(?:(?!<\/w:style>).)*?)<\/w:style>/;
+  if (!normal.test(styles)) throw new Error("Normal style not found in styles.xml");
+  styles = styles.replace(normal, `$1<w:pPr><w:jc w:val="both"/></w:pPr></w:style>`);
   zip.file("word/styles.xml", styles);
   const out = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
   fs.writeFileSync(path.join(OUT, name), out);
@@ -420,7 +424,7 @@ async function styles() {
     P(para(), {}, { indent: { left: 1440 } }), // body-direct-formatting (indent)
     Runs([sentence(), " ", { text: "a few bold words", bold: true }, " ", sentence()]), // allowed emphasis
     Runs([sentence(), " ", { text: para(2), bold: true }]), // body-direct-formatting (long bold span)
-    P(para()),
+    P(para(), {}, { alignment: AlignmentType.CENTER }), // body-alignment + body-direct-formatting (alignment)
     Empty(),
     Empty(),
     Empty(), // empty-paragraphs (3 in a row)

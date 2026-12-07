@@ -35,6 +35,17 @@ export const TABLE_LABEL_VARIANTS = [
 export const NON_BODY_STYLE =
   /^(Title|Subtitle|Toc[1-9]|TocHeading|TableOfFigures|Caption|Header|Footer|FootnoteText|EndnoteText|Index[1-9]|IndexHeading|Bibliography)$/;
 
+/**
+ * Running text: not a heading, caption, title/TOC/header-like style, or picture-only paragraph.
+ * Callers decide about tables and list items.
+ */
+export function isBodyText(p: ParagraphInfo, shared: SharedAnalysis): boolean {
+  if (p.headingLevel !== null) return false;
+  if (p.builtInKey && NON_BODY_STYLE.test(p.builtInKey)) return false;
+  if (shared.isCaptionStyle(p.styleId) || shared.captions().get(p.index)?.isCaption) return false;
+  return p.text.trim() !== "";
+}
+
 /** 1 cm in EMU. Pictures smaller than this (icons, bullets) are not treated as figures. */
 const EMU_PER_CM = 360000;
 
