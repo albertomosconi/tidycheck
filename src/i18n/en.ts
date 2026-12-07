@@ -281,6 +281,7 @@ export const en = {
   ui: {
     tabIssues: "Issues",
     tabSettings: "Settings",
+    dedication: "for Agnese with ❤️",
 
     runCheck: "Run check",
     runAgain: "Run again",

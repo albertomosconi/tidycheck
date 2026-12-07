@@ -317,6 +317,7 @@ export const it: Dict = {
   ui: {
     tabIssues: "Problemi",
     tabSettings: "Impostazioni",
+    dedication: "per Agnese con ❤️",
 
     runCheck: "Avvia controllo",
     runAgain: "Ricontrolla",

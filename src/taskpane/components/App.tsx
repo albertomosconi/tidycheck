@@ -16,6 +16,14 @@ const useStyles = makeStyles({
   },
   tabs: { borderBottom: `1px solid ${tokens.colorNeutralStroke2}`, paddingLeft: "4px", flexShrink: 0 },
   content: { flex: 1, overflowY: "auto", padding: "10px 12px" },
+  footer: {
+    flexShrink: 0,
+    padding: "4px 12px",
+    borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
+    textAlign: "center",
+    fontSize: tokens.fontSizeBase200,
+    color: tokens.colorNeutralForeground3,
+  },
 });
 
 export default function App({ controller }: { controller: LinterController }) {
@@ -52,6 +60,7 @@ export default function App({ controller }: { controller: LinterController }) {
             <SettingsTab controller={controller} state={state} />
           )}
         </div>
+        <footer className={s.footer}>{ui.dedication}</footer>
       </div>
     </I18nProvider>
   );
