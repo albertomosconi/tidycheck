@@ -27,7 +27,7 @@ const useStyles = makeStyles({
     display: "flex",
     flexDirection: "column",
   },
-  inUse: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase100, marginLeft: "4px" },
+  inUse: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200, marginLeft: "4px" },
   row: { display: "flex", gap: "6px", marginTop: "6px" },
 });
 
@@ -72,16 +72,31 @@ export function OptionField({ def, text, value, onChange, styleOptions }: Props)
   const [draft, setDraft] = React.useState<string | null>(null);
   const [newStyle, setNewStyle] = React.useState("");
 
+  /** Text fields apply their value when they lose focus or on Enter. */
+  const commitText = () => {
+    if (draft === null) return;
+    onChange(def.type === "textList" ? draft.split(",").map((x) => x.trim()).filter(Boolean) : draft);
+    setDraft(null);
+  };
+  const addStyle = () => {
+    const name = newStyle.trim();
+    const refs = Array.isArray(value) ? (value as string[]) : [];
+    if (name && !refs.includes(name)) onChange([...refs, name]);
+    setNewStyle("");
+  };
+
   switch (def.type) {
-    case "boolean":
-      return (
-        <Switch
-          checked={value === true}
-          label={label}
-          onChange={(_, d) => onChange(d.checked)}
-          title={help}
-        />
+    case "boolean": {
+      // The help text is shown under the switch (and read with it), not only as a hover tooltip.
+      const toggle = <Switch checked={value === true} label={label} onChange={(_, d) => onChange(d.checked)} />;
+      return help ? (
+        <Field hint={help} size="small">
+          {toggle}
+        </Field>
+      ) : (
+        toggle
       );
+    }
     case "number":
       return (
         <Field label={label} hint={help} size="small">
@@ -126,11 +141,8 @@ export function OptionField({ def, text, value, onChange, styleOptions }: Props)
             size="small"
             value={draft ?? current}
             onChange={(_, d) => setDraft(d.value)}
-            onBlur={() => {
-              if (draft === null) return;
-              onChange(def.type === "textList" ? draft.split(",").map((x) => x.trim()).filter(Boolean) : draft);
-              setDraft(null);
-            }}
+            onBlur={commitText}
+            onKeyDown={(e) => e.key === "Enter" && commitText()}
           />
         </Field>
       );
@@ -173,40 +185,44 @@ export function OptionField({ def, text, value, onChange, styleOptions }: Props)
       const toggle = (v: string, on: boolean) => onChange(on ? [...refs, v] : refs.filter((r) => r !== v));
       return (
         <Field label={label} hint={help ?? ui.styleListHint} size="small">
-          <div className={s.list}>
-            {options.map((o) => (
-              <Checkbox
-                key={o.value}
-                size="medium"
-                checked={refs.includes(o.value)}
-                onChange={(_, d) => toggle(o.value, d.checked === true)}
-                label={
-                  <>
-                    {o.label}
-                    {o.inUse && <span className={s.inUse}>{ui.inUse}</span>}
-                  </>
-                }
-              />
-            ))}
-          </div>
-          <div className={s.row}>
-            <Input
-              size="small"
-              placeholder={ui.addStylePlaceholder}
-              value={newStyle}
-              onChange={(_, d) => setNewStyle(d.value)}
-            />
-            <Button
-              size="small"
-              disabled={!newStyle.trim()}
-              onClick={() => {
-                if (newStyle.trim() && !refs.includes(newStyle.trim())) onChange([...refs, newStyle.trim()]);
-                setNewStyle("");
-              }}
-            >
-              {ui.add}
-            </Button>
-          </div>
+          {(field) => (
+            <>
+              <div
+                className={s.list}
+                role="group"
+                aria-labelledby={field["aria-labelledby"]}
+                aria-describedby={field["aria-describedby"]}
+              >
+                {options.map((o) => (
+                  <Checkbox
+                    key={o.value}
+                    size="medium"
+                    checked={refs.includes(o.value)}
+                    onChange={(_, d) => toggle(o.value, d.checked === true)}
+                    label={
+                      <>
+                        {o.label}
+                        {o.inUse && <span className={s.inUse}>{ui.inUse}</span>}
+                      </>
+                    }
+                  />
+                ))}
+              </div>
+              <div className={s.row}>
+                <Input
+                  size="small"
+                  aria-label={ui.addStyleLabel}
+                  placeholder={ui.addStylePlaceholder}
+                  value={newStyle}
+                  onChange={(_, d) => setNewStyle(d.value)}
+                  onKeyDown={(e) => e.key === "Enter" && addStyle()}
+                />
+                <Button size="small" disabled={!newStyle.trim()} onClick={addStyle}>
+                  {ui.add}
+                </Button>
+              </div>
+            </>
+          )}
         </Field>
       );
     }

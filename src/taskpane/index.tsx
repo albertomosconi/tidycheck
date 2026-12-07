@@ -1,6 +1,6 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
-import { FluentProvider, webDarkTheme, webLightTheme } from "@fluentui/react-components";
+import { AriaLiveAnnouncer, FluentProvider, webDarkTheme, webLightTheme } from "@fluentui/react-components";
 import App from "./components/App";
 import { LinterController } from "./controller";
 import { installTestHooks } from "./testHooks";
@@ -29,7 +29,10 @@ Office.onReady(() => {
   if (!rootElement) return;
   createRoot(rootElement).render(
     <FluentProvider theme={isDarkOfficeTheme() ? webDarkTheme : webLightTheme}>
-      <App controller={controller} />
+      {/* Lets message bars and check results be read out by screen readers. */}
+      <AriaLiveAnnouncer>
+        <App controller={controller} />
+      </AriaLiveAnnouncer>
     </FluentProvider>
   );
 });

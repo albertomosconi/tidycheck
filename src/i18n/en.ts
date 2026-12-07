@@ -296,11 +296,18 @@ export const en = {
       n === 1
         ? "1 check was skipped because the document XML could not be read."
         : `${n} checks were skipped because the document XML could not be read.`,
-    noProblems: "No problems found. ✔",
+    noProblems: "No problems found.",
     noMatch: "No issues match the current filter.",
-    issueTitle: "Click to select this place in the document",
+    showAll: "Show all",
+    listHint: "Click a problem to select it in the document.",
+    issueCount: (n: number) => (n === 1 ? "1 issue" : `${n} issues`),
+    checkDone: (summary: string) => `Check complete: ${summary}.`,
+    checkDoneNone: "Check complete: no problems found.",
     ignore: "Ignore this issue",
     unignore: "Stop ignoring",
+    ignoredTag: "Ignored",
+    issueIgnored: "Issue ignored.",
+    undo: "Undo",
     showMore: (shown: number, rest: number) => `Show ${shown} more of ${rest}`,
     unignoreAll: "Stop ignoring all",
     introBefore: "Click ",
@@ -326,6 +333,8 @@ export const en = {
     importFile: "Import file",
     hideText: "Hide text",
     showText: "Show / paste text",
+    configText: "Current settings (JSON)",
+    pasteLabel: "Settings to import",
     pastePlaceholder: "Paste a configuration here…",
     importPasted: "Import pasted text",
     imported: "Imported.",
@@ -334,6 +343,11 @@ export const en = {
     copied: "Configuration copied to the clipboard.",
     copyFailed: "Copy failed – select the text below and press Ctrl+C.",
     resetDefaults: "Reset to defaults",
+    resetConfirmTitle: "Reset all settings?",
+    resetConfirmBody:
+      "Every check, severity and option in this document goes back to its default. Ignored issues stay ignored.",
+    reset: "Reset",
+    cancel: "Cancel",
     capabilities: (c: {
       host: string;
       styles: boolean;
@@ -347,6 +361,7 @@ export const en = {
     inUse: "in use",
     styleListHint: "Run a check first to see the styles used in this document.",
     addStylePlaceholder: "Add a style name…",
+    addStyleLabel: "Style to add",
     add: "Add",
   },
 

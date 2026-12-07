@@ -60,6 +60,21 @@ Every check can be switched off, has a configurable severity and its own options
   ones) + the English message, so they survive edits elsewhere and reopening, are the same in every language,
   but come back if that paragraph's text changes.
 - **Settings** live in `Office.context.document.settings`, which Word persists only when the document is saved.
+  Changing a setting re-runs the rules at once on the model of the last check (no new read from Word), so the
+  list follows the settings but not edits made since that check.
+
+## Accessibility
+
+- **Keyboard:** each group's list of issues is one Tab stop; ↑/↓ move between issues and ←/→ reach the
+  ignore button (Fluent `useArrowNavigationGroup`, grid). Ignoring an issue moves focus to the next one and
+  offers Undo. The Run button stays focusable while a check runs.
+- **Screen readers:** group headers are level-2 headings named "check, severity, *n* issues"; issues are list
+  items, each one button (the ignore button is a sibling, not nested). The outcome of each check (except automatic
+  re-checks while typing) is announced, as are message bars, through Fluent's `AriaLiveAnnouncer`. In Settings each
+  check is a group named after it, its description is read with its switch, and option help is visible text.
+- **Visual:** severity is never shown by color alone (icon shape and text); a hidden severity filter gets a
+  dashed outline; in Windows high-contrast mode the selected issue is outlined. In a narrow or zoomed-in pane
+  the toolbar scrolls with the list instead of staying fixed.
 
 ## Languages
 
@@ -126,7 +141,8 @@ src/i18n      English and Italian texts; messages from the core are rendered in 
         │
         ▼
 src/word      Office.js glue: capabilities, extract, docxFile, navigate, settingsStore, changeWatcher
-src/taskpane  React UI (Issues and Settings tabs) + controller (state, debounced saving, re-run queue)
+src/taskpane  React UI (Issues and Settings tabs) + controller (state, check on open, debounced saving,
+              re-run queue, settings applied to the last check's model)
 ```
 
 No `context.sync()` in loops: a check is two small batched loads plus a few file-slice reads. Paragraph properties are
@@ -171,7 +187,8 @@ store the first time; Windows asks you to confirm.
 - **End-to-end** (`npm run e2e`, Windows + Word desktop): close Word first. It builds, serves `dist/` with a
   throw-away certificate, sideloads the add-in for your user, opens a copy of each test document with the
   panel open, and drives the panel through the WebView2 DevTools protocol: issues must equal `expected.json`,
-  every click must select the right text, navigation after insert/edit/delete, auto re-check, settings and
+  the check that starts when the panel opens, every click must select the right text, navigation after
+  insert/edit/delete, auto re-check, a check switched off leaving the list at once, settings and
   ignored issues surviving save + reopen, export/import, paragraph texts taken from `body.text`, and timing of the
   long document (also via the per-paragraph load and the `getOoxml` fallback, which must find the same issues).
   Nothing is installed; the previous sideload registration is restored. Options:

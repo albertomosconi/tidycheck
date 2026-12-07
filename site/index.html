@@ -85,7 +85,7 @@
         padding: 9px 18px; background: var(--accent); color: var(--accent-fg); margin-top: 8px;
       }
       button.secondary { background: transparent; color: var(--accent); padding: 5px 12px; }
-      button:focus-visible, select:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+      button:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
       .status { color: var(--ok); font-weight: 600; margin-left: 10px; }
       kbd {
         font: 600 14px "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--fg); white-space: nowrap;
@@ -137,7 +137,7 @@
               <button type="button" data-copy="install-cmd-en">Copy install command</button><span class="status" role="status"></span>
             </li>
             <li>
-              <div class="step">Press <kbd>&#8862; Win</kbd> + <kbd>R</kbd>, then <kbd>Ctrl</kbd> + <kbd>V</kbd>, then <kbd>Enter</kbd></div>
+              <div class="step">Press <kbd><span aria-hidden="true">&#8862; </span>Win</kbd> + <kbd>R</kbd>, then <kbd>Ctrl</kbd> + <kbd>V</kbd>, then <kbd>Enter</kbd></div>
               <p class="muted">A black window opens and says <em>%DONE_MESSAGE_EN%</em> You can close it.</p>
             </li>
             <li>
@@ -159,7 +159,7 @@
 
         <details>
           <summary>Remove TidyCheck</summary>
-          <p>Copy this command, run it the same way (<kbd>&#8862; Win</kbd> + <kbd>R</kbd>, <kbd>Ctrl</kbd> + <kbd>V</kbd>, <kbd>Enter</kbd>) and restart Word.</p>
+          <p>Copy this command, run it the same way (<kbd><span aria-hidden="true">&#8862; </span>Win</kbd> + <kbd>R</kbd>, <kbd>Ctrl</kbd> + <kbd>V</kbd>, <kbd>Enter</kbd>) and restart Word.</p>
           <pre id="uninstall-cmd-en">%UNINSTALL_CMD_EN%</pre>
           <button type="button" class="secondary" data-copy="uninstall-cmd-en">Copy remove command</button><span class="status" role="status"></span>
         </details>
@@ -205,7 +205,7 @@
               <button type="button" data-copy="install-cmd-it">Copia il comando di installazione</button><span class="status" role="status"></span>
             </li>
             <li>
-              <div class="step">Premi <kbd>&#8862; Win</kbd> + <kbd>R</kbd>, poi <kbd>Ctrl</kbd> + <kbd>V</kbd>, poi <kbd>Invio</kbd></div>
+              <div class="step">Premi <kbd><span aria-hidden="true">&#8862; </span>Win</kbd> + <kbd>R</kbd>, poi <kbd>Ctrl</kbd> + <kbd>V</kbd>, poi <kbd>Invio</kbd></div>
               <p class="muted">Si apre una finestra nera con il messaggio <em>%DONE_MESSAGE_IT%</em> Puoi chiuderla.</p>
             </li>
             <li>
@@ -231,7 +231,7 @@
 
         <details>
           <summary>Rimuovere TidyCheck</summary>
-          <p>Copia questo comando, eseguilo allo stesso modo (<kbd>&#8862; Win</kbd> + <kbd>R</kbd>, <kbd>Ctrl</kbd> + <kbd>V</kbd>, <kbd>Invio</kbd>) e riavvia Word.</p>
+          <p>Copia questo comando, eseguilo allo stesso modo (<kbd><span aria-hidden="true">&#8862; </span>Win</kbd> + <kbd>R</kbd>, <kbd>Ctrl</kbd> + <kbd>V</kbd>, <kbd>Invio</kbd>) e riavvia Word.</p>
           <pre id="uninstall-cmd-it">%UNINSTALL_CMD_IT%</pre>
           <button type="button" class="secondary" data-copy="uninstall-cmd-it">Copia il comando di rimozione</button><span class="status" role="status"></span>
         </details>

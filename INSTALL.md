@@ -67,20 +67,24 @@ Use this only if the command above doesn't work on your laptop.
 
 ## Using it
 
-1. Open your document and click **Home** → **Check Document**. The panel opens on the right.
-2. Click **Run check**. A 150-page document takes about a second.
-3. The problems are grouped by type, with counts for **errors**, **warnings** and **info** at the top
-   (click a count to hide or show that kind).
-4. **Click a problem** and Word selects that place in the document. If you have edited the document
+1. Open your document and click **Home** → **Check Document**. The panel opens on the right and checks
+   the document straight away (a 150-page document takes about a second).
+2. The problems are grouped by type, with counts for **errors**, **warnings** and **info** at the top
+   (click a count to hide or show that kind; a hidden kind gets a dashed outline).
+3. **Click a problem** and Word selects that place in the document. If you have edited the document
    in the meantime, the panel tells you so; click **Run again** to refresh the list.
-5. To hide a problem you don't want to fix, click the crossed-out eye next to it. Hidden problems stay
-   hidden for this document; click the **… ignored** button next to the counts to see them again.
-6. The **Settings** tab lets you switch checks on and off, change how strict they are, choose your caption
+4. To hide a problem you don't want to fix, click the crossed-out eye next to it (**Undo** brings it back).
+   Hidden problems stay hidden for this document; click the **… ignored** button next to the counts to see
+   them again.
+5. The **Settings** tab lets you switch checks on and off, change how strict they are, choose your caption
    style and labels (for example *Figure* / *Table* or *Abbildung* / *Tabelle*) and the list of allowed styles.
-   Settings are stored **inside the document** – save the document to keep them. Use **Export** / **Import**
-   to copy your settings to another document.
-7. The panel is in English or Italian, following Word's language. To change it, use **Settings** →
+   The list of problems follows your changes at once. Settings are stored **inside the document** – save the
+   document to keep them. Use **Export** / **Import** to copy your settings to another document.
+6. The panel is in English or Italian, following Word's language. To change it, use **Settings** →
    **Language** (this choice is kept on your computer, not in the document).
+7. **Keyboard:** in the list, the arrow keys move between problems (← → reach the eye button), **Enter**
+   selects the problem in the document, and **Tab** moves on to the next group. Screen readers announce the
+   result of each check.
 
 > *Screenshot: Word with the document on the left and the TidyCheck panel on the right. The panel shows
 > "Run again", the counts "3 errors · 5 warnings · 1 info", and a list such as "Skipped heading level –

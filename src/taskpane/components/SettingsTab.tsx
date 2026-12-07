@@ -6,10 +6,20 @@ import {
   AccordionPanel,
   Button,
   Caption1,
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogSurface,
+  DialogTitle,
+  DialogTrigger,
   Divider,
   Dropdown,
   Field,
   makeStyles,
+  MessageBar,
+  MessageBarBody,
+  MessageBarIntent,
   Option,
   Subtitle2,
   Switch,
@@ -27,7 +37,17 @@ import { useI18n } from "../i18n";
 import { OptionField } from "./OptionField";
 
 const useStyles = makeStyles({
-  root: { display: "flex", flexDirection: "column", gap: "12px", paddingBottom: "24px" },
+  root: {
+    flex: 1,
+    minHeight: 0,
+    overflowY: "auto",
+    display: "flex",
+    flexDirection: "column",
+    gap: "12px",
+    padding: "10px 12px 24px",
+  },
+  /** A failed save is shown at the top whatever the scroll position. */
+  saveError: { position: "sticky", top: 0, zIndex: 2 },
   section: { display: "flex", flexDirection: "column", gap: "8px" },
   rule: {
     display: "flex",
@@ -46,7 +66,15 @@ const useStyles = makeStyles({
 });
 
 /** Feedback of the export/import buttons: a fixed text, or an import error. */
-type ShareMsg = { text: "imported" | "downloadHint" | "copied" | "copyFailed" } | { error: Msg | string };
+type ShareText = "imported" | "downloadHint" | "copied" | "copyFailed";
+type ShareMsg = { text: ShareText } | { error: Msg | string };
+
+const SHARE_INTENT: Record<ShareText, MessageBarIntent> = {
+  imported: "success",
+  downloadHint: "info",
+  copied: "success",
+  copyFailed: "warning",
+};
 
 function copyText(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text).catch(() => legacyCopy(text));
@@ -78,6 +106,15 @@ export function SettingsTab({ controller, state }: Props) {
   const [pasted, setPasted] = React.useState("");
   const [showJson, setShowJson] = React.useState(false);
   const [shareMsg, setShareMsg] = React.useState<ShareMsg | null>(null);
+  const configText = React.useRef<HTMLTextAreaElement>(null);
+
+  // Copying failed: the text is shown and selected, ready for Ctrl+C.
+  React.useEffect(() => {
+    if (shareMsg && "text" in shareMsg && shareMsg.text === "copyFailed") {
+      configText.current?.focus();
+      configText.current?.select();
+    }
+  }, [shareMsg]);
 
   const update = (fn: (c: LinterConfig) => void) => {
     const next: LinterConfig = JSON.parse(JSON.stringify(config));
@@ -114,8 +151,13 @@ export function SettingsTab({ controller, state }: Props) {
 
   return (
     <div className={s.root}>
+      {state.saveState === "error" && (
+        <MessageBar intent="error" className={s.saveError}>
+          <MessageBarBody>{ui.saveError}</MessageBarBody>
+        </MessageBar>
+      )}
       <div className={s.section}>
-        <Subtitle2>{ui.general}</Subtitle2>
+        <Subtitle2 as="h2">{ui.general}</Subtitle2>
         <Field label={ui.language} hint={ui.languageHint} size="small">
           <Dropdown
             size="small"
@@ -131,27 +173,20 @@ export function SettingsTab({ controller, state }: Props) {
             ))}
           </Dropdown>
         </Field>
-        <Switch
-          checked={config.autoRecheck}
-          disabled={!caps.paragraphEvents}
-          label={ui.autoRecheck}
-          onChange={(_, d) => update((c) => (c.autoRecheck = d.checked))}
-        />
-        {!caps.paragraphEvents && (
-          <Caption1 className={s.desc}>{ui.autoRecheckUnavailable}</Caption1>
-        )}
-        <span className={s.status}>
-          {state.saveState === "saving"
-            ? ui.saving
-            : state.saveState === "error"
-              ? ui.saveError
-              : ui.savedInDocument}
-        </span>
+        <Field hint={caps.paragraphEvents ? undefined : ui.autoRecheckUnavailable} size="small">
+          <Switch
+            checked={config.autoRecheck}
+            disabled={!caps.paragraphEvents}
+            label={ui.autoRecheck}
+            onChange={(_, d) => update((c) => (c.autoRecheck = d.checked))}
+          />
+        </Field>
+        <span className={s.status}>{state.saveState === "saving" ? ui.saving : ui.savedInDocument}</span>
       </div>
 
       <Divider />
       <div className={s.section}>
-        <Subtitle2>{ui.documentConventions}</Subtitle2>
+        <Subtitle2 as="h2">{ui.documentConventions}</Subtitle2>
         {CONVENTION_DEFS.map((def) => (
           <OptionField
             key={def.key}
@@ -167,16 +202,29 @@ export function SettingsTab({ controller, state }: Props) {
       {categories.map((cat) => (
         <div className={s.section} key={cat}>
           <Divider />
-          <Subtitle2>{t.categories[cat]}</Subtitle2>
+          <Subtitle2 as="h2">{t.categories[cat]}</Subtitle2>
           {ALL_RULES.filter((r) => r.category === cat).map((rule) => {
             const rc = config.rules[rule.id];
             const text = ruleText(rule.id);
+            const nameId = `rule-${rule.id}-name`;
+            const descId = `rule-${rule.id}-desc`;
             return (
-              <div className={s.rule} key={rule.id} data-testid={`rule-${rule.id}`}>
+              <div
+                className={s.rule}
+                key={rule.id}
+                role="group"
+                aria-labelledby={nameId}
+                data-testid={`rule-${rule.id}`}
+              >
                 <div className={s.ruleTop}>
                   <Switch
                     checked={rc.enabled}
-                    label={<Text weight="semibold">{text.name}</Text>}
+                    label={
+                      <Text weight="semibold" id={nameId}>
+                        {text.name}
+                      </Text>
+                    }
+                    aria-describedby={descId}
                     onChange={(_, d) => update((c) => (c.rules[rule.id].enabled = d.checked))}
                   />
                   <Dropdown
@@ -195,7 +243,9 @@ export function SettingsTab({ controller, state }: Props) {
                     ))}
                   </Dropdown>
                 </div>
-                <Caption1 className={s.desc}>{text.description}</Caption1>
+                <Caption1 className={s.desc} id={descId}>
+                  {text.description}
+                </Caption1>
                 {rule.optionDefs.length > 0 && rc.enabled && (
                   <Accordion collapsible>
                     <AccordionItem value="o">
@@ -225,7 +275,7 @@ export function SettingsTab({ controller, state }: Props) {
 
       <Divider />
       <div className={s.section}>
-        <Subtitle2>{ui.reuse}</Subtitle2>
+        <Subtitle2 as="h2">{ui.reuse}</Subtitle2>
         <Caption1 className={s.desc}>{ui.reuseHint}</Caption1>
         <div className={s.row}>
           <Button size="small" icon={<ArrowDownload16Regular />} onClick={download}>
@@ -265,23 +315,54 @@ export function SettingsTab({ controller, state }: Props) {
         </div>
         {showJson && (
           <>
-            <Textarea readOnly value={controller.exportConfigJson()} resize="vertical" rows={6} />
-            <Textarea
-              placeholder={ui.pastePlaceholder}
-              value={pasted}
-              onChange={(_, d) => setPasted(d.value)}
-              rows={4}
-            />
-            <Button size="small" disabled={!pasted.trim()} onClick={() => doImport(pasted)}>
-              {ui.importPasted}
-            </Button>
+            <Field label={ui.configText} size="small">
+              <Textarea ref={configText} readOnly value={controller.exportConfigJson()} resize="vertical" rows={6} />
+            </Field>
+            <Field label={ui.pasteLabel} size="small">
+              <Textarea
+                placeholder={ui.pastePlaceholder}
+                value={pasted}
+                onChange={(_, d) => setPasted(d.value)}
+                rows={4}
+              />
+            </Field>
+            <div className={s.row}>
+              <Button size="small" disabled={!pasted.trim()} onClick={() => doImport(pasted)}>
+                {ui.importPasted}
+              </Button>
+            </div>
           </>
         )}
-        {shareMsg && <Caption1>{"text" in shareMsg ? ui[shareMsg.text] : m(shareMsg.error)}</Caption1>}
+        {shareMsg && (
+          <MessageBar intent={"text" in shareMsg ? SHARE_INTENT[shareMsg.text] : "error"}>
+            <MessageBarBody>{"text" in shareMsg ? ui[shareMsg.text] : m(shareMsg.error)}</MessageBarBody>
+          </MessageBar>
+        )}
         <div className={s.row}>
-          <Button size="small" appearance="subtle" icon={<ArrowCounterclockwise16Regular />} onClick={() => void controller.resetConfig()}>
-            {ui.resetDefaults}
-          </Button>
+          <Dialog modalType="alert">
+            <DialogTrigger disableButtonEnhancement>
+              <Button size="small" appearance="subtle" icon={<ArrowCounterclockwise16Regular />}>
+                {ui.resetDefaults}
+              </Button>
+            </DialogTrigger>
+            <DialogSurface>
+              <DialogBody>
+                <DialogTitle>{ui.resetConfirmTitle}</DialogTitle>
+                <DialogContent>{ui.resetConfirmBody}</DialogContent>
+                <DialogActions>
+                  {/* Cancel first: it is the button focused when the dialog opens. */}
+                  <DialogTrigger disableButtonEnhancement>
+                    <Button appearance="secondary">{ui.cancel}</Button>
+                  </DialogTrigger>
+                  <DialogTrigger disableButtonEnhancement>
+                    <Button appearance="primary" onClick={() => void controller.resetConfig()}>
+                      {ui.reset}
+                    </Button>
+                  </DialogTrigger>
+                </DialogActions>
+              </DialogBody>
+            </DialogSurface>
+          </Dialog>
         </div>
       </div>
 

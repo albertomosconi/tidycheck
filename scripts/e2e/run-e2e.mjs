@@ -318,6 +318,19 @@ const DOC_STEPS = {
     }
     const kinds = new Set(first.issues.map((i) => i.target.kind));
     check("figure and table targets are covered", kinds.has("figure") && kinds.has("table"), [...kinds].join(", "));
+
+    // Switching a check off updates the list at once, from the last check (no new run).
+    const missing = `({ at: s.result.finishedAt, n: s.result.issues.filter((i) => i.ruleId === "caption-missing").length })`;
+    const before = await state(cdp, missing);
+    await updateConfig(cdp, `(cfg) => { cfg.rules["caption-missing"].enabled = false; }`);
+    const off = await state(cdp, missing);
+    await updateConfig(cdp, `(cfg) => { cfg.rules["caption-missing"].enabled = true; }`);
+    const on = await state(cdp, missing);
+    check(
+      "switching a check off updates the issues at once (no new check)",
+      before.n > 0 && off.n === 0 && on.n === before.n && off.at === before.at && on.at === before.at,
+      `${before.n} -> ${off.n} -> ${on.n} issues`
+    );
   },
 
   async "styles.docx"(cdp, first, docPath) {
@@ -429,6 +442,11 @@ async function testDoc(doc, addinId, version) {
       const caps = await state(cdp, `s.caps`);
       check("Word API support detected", caps.wordApi13, Object.entries(caps).map(([k, v]) => `${k}=${v}`).join(" "));
     }
+    const opened = await waitFor(cdp, `s.result !== null && !s.running`, 60000, "the check that starts with the panel").then(
+      () => true,
+      () => false
+    );
+    check("the check runs by itself when the panel opens", opened);
     const first = await runCheck(cdp);
     if (!check("check completed", first, first ? `${first.totalMs} ms, ${first.paragraphCount} paragraphs` : "no result")) return;
     check("Word and document XML paragraphs line up (no notes)", first.notes.length === 0, first.notes.join(" "));

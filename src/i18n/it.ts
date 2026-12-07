@@ -332,11 +332,18 @@ export const it: Dict = {
       count === 1
         ? "1 controllo è stato saltato perché non è stato possibile leggere l’XML del documento."
         : `${count} controlli sono stati saltati perché non è stato possibile leggere l’XML del documento.`,
-    noProblems: "Nessun problema trovato. ✔",
+    noProblems: "Nessun problema trovato.",
     noMatch: "Nessun problema corrisponde al filtro attuale.",
-    issueTitle: "Fai clic per selezionare questo punto nel documento",
+    showAll: "Mostra tutti",
+    listHint: "Fai clic su un problema per selezionarlo nel documento.",
+    issueCount: (count) => (count === 1 ? "1 problema" : `${count} problemi`),
+    checkDone: (summary) => `Controllo completato: ${summary}.`,
+    checkDoneNone: "Controllo completato: nessun problema trovato.",
     ignore: "Ignora questo problema",
     unignore: "Non ignorare più",
+    ignoredTag: "Ignorato",
+    issueIgnored: "Problema ignorato.",
+    undo: "Annulla",
     showMore: (shown, rest) => `Mostra altri ${shown} su ${rest}`,
     unignoreAll: "Non ignorare più nessun problema",
     introBefore: "Fai clic su ",
@@ -363,6 +370,8 @@ export const it: Dict = {
     importFile: "Importa file",
     hideText: "Nascondi testo",
     showText: "Mostra / incolla testo",
+    configText: "Impostazioni attuali (JSON)",
+    pasteLabel: "Impostazioni da importare",
     pastePlaceholder: "Incolla qui una configurazione…",
     importPasted: "Importa il testo incollato",
     imported: "Importata.",
@@ -371,6 +380,11 @@ export const it: Dict = {
     copied: "Configurazione copiata negli appunti.",
     copyFailed: "Copia non riuscita: seleziona il testo qui sotto e premi Ctrl+C.",
     resetDefaults: "Ripristina le impostazioni predefinite",
+    resetConfirmTitle: "Ripristinare tutte le impostazioni?",
+    resetConfirmBody:
+      "Tutti i controlli, le gravità e le opzioni di questo documento tornano ai valori predefiniti. I problemi ignorati restano ignorati.",
+    reset: "Ripristina",
+    cancel: "Annulla",
     capabilities: (c) =>
       `Word: ${c.host} · funzioni opzionali: elenco degli stili ${yesNo(c.styles)}, id stabili dei paragrafi ${yesNo(c.ids)}, ` +
       `eventi di modifica ${yesNo(c.events)}, lettura rapida del file ${yesNo(c.file)}`,
@@ -378,6 +392,7 @@ export const it: Dict = {
     inUse: "in uso",
     styleListHint: "Avvia prima un controllo per vedere gli stili usati in questo documento.",
     addStylePlaceholder: "Aggiungi il nome di uno stile…",
+    addStyleLabel: "Stile da aggiungere",
     add: "Aggiungi",
   },
 

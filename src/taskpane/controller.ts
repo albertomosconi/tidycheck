@@ -5,7 +5,7 @@
 import { defaultConfig, exportConfig, importConfig, LinterConfig } from "../core/config";
 import { EngineResult, runRules } from "../core/engine";
 import { ALL_RULES } from "../core/rules";
-import { Issue } from "../core/types";
+import { DocModel, Issue } from "../core/types";
 import { Lang, LangPref, Msg, msg, resolveLang } from "../i18n";
 import { Capabilities, detectCapabilities } from "../word/capabilities";
 import { ChangeWatcher } from "../word/changeWatcher";
@@ -66,7 +66,14 @@ export class LinterController {
   private listeners = new Set<Listener>();
   private watcher: ChangeWatcher;
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
-  private rerunRequested = false;
+  /** Model of the last check: settings changes re-run the rules on it at once, without asking Word again. */
+  private model: DocModel | null = null;
+  /** A check asked for while one was running: it runs right after, and every caller gets its result. */
+  private queued: {
+    promise: Promise<CheckResult | null>;
+    resolve: (r: CheckResult | null) => void;
+    manual: boolean;
+  } | null = null;
 
   constructor() {
     const caps = detectCapabilities();
@@ -92,8 +99,11 @@ export class LinterController {
     this.watcher = new ChangeWatcher(caps, () => void this.runCheck({ auto: true }));
   }
 
+  /** Starts the first check at once (the panel opens from the "Check Document" button), then loads the style list. */
   async init(): Promise<void> {
+    const firstCheck = this.runCheck();
     if (this.state.config.autoRecheck) await this.watcher.setActive(true).catch(() => undefined);
+    await firstCheck;
     const docStyles = await loadDocumentStyles(this.state.caps);
     this.set({ docStyles });
   }
@@ -128,16 +138,26 @@ export class LinterController {
 
   /* --------------------------------------------------------------- checks */
 
+  /**
+   * Runs a check. While one is running, the request is queued (several requests become one run) and
+   * resolves with that next run's result. The queued run counts as manual if any request was.
+   */
   async runCheck(opts: { auto?: boolean } = {}): Promise<CheckResult | null> {
     if (this.state.running) {
-      this.rerunRequested = true;
-      return null;
+      if (!this.queued) {
+        let resolve!: (r: CheckResult | null) => void;
+        const promise = new Promise<CheckResult | null>((r) => (resolve = r));
+        this.queued = { promise, resolve, manual: false };
+      }
+      if (!opts.auto) this.queued.manual = true;
+      return this.queued.promise;
     }
     if (!this.state.caps.wordApi13) return null;
     this.set({ running: true, notice: opts.auto ? this.state.notice : null });
     const t0 = performance.now();
     try {
       const { model, timings } = await extractModel(this.state.caps);
+      this.model = model;
       const res = runRules(model, this.state.config, ALL_RULES);
       const styles = new Map<string, string | undefined>();
       for (const p of model.paragraphs)
@@ -160,11 +180,23 @@ export class LinterController {
       });
       return null;
     } finally {
-      if (this.rerunRequested) {
-        this.rerunRequested = false;
-        void this.runCheck({ auto: true });
+      const queued = this.queued;
+      if (queued) {
+        this.queued = null;
+        void this.runCheck({ auto: !queued.manual }).then(queued.resolve);
       }
     }
+  }
+
+  /** The last check's issues under `config` (same document snapshot, new settings). */
+  private rerunRules(config: LinterConfig): Pick<LinterState, "result" | "activeIssueId"> {
+    const { result, activeIssueId } = this.state;
+    if (!result || !this.model) return { result, activeIssueId };
+    const next: CheckResult = { ...result, ...runRules(this.model, config, ALL_RULES) };
+    return {
+      result: next,
+      activeIssueId: next.issues.some((i) => i.id === activeIssueId) ? activeIssueId : null,
+    };
   }
 
   async navigate(issueId: string): Promise<NavResult> {
@@ -210,7 +242,7 @@ export class LinterController {
 
   updateConfig(config: LinterConfig): void {
     const autoChanged = config.autoRecheck !== this.state.config.autoRecheck;
-    this.set({ config, saveState: "saving" });
+    this.set({ config, saveState: "saving", ...this.rerunRules(config) });
     if (autoChanged) void this.watcher.setActive(config.autoRecheck);
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
@@ -223,7 +255,7 @@ export class LinterController {
   async resetConfig(): Promise<void> {
     const config = defaultConfig(ALL_RULES);
     await this.watcher.setActive(false);
-    this.set({ config, configFromDocument: false });
+    this.set({ config, configFromDocument: false, ...this.rerunRules(config) });
     await clearConfig().catch(() => undefined);
   }
 
