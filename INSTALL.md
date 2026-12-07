@@ -4,107 +4,64 @@ TidyCheck adds a **Check Document** button to Word's **Home** tab. It opens a pa
 lists problems in your document (headings, figure and table captions, styles) and jumps to each one when you
 click it.
 
-**You need:** Word for Microsoft 365 (or Word 2019 or newer) on Windows, and an internet connection
-when Word starts. The installation takes about 5 minutes and only has to be done once.
+**You need:** Word for Microsoft 365, Word 2021 or Word 2019 on Windows, and an internet connection
+when Word starts. Installing takes about a minute, needs no administrator rights and only has to be done once.
 
 Your document never leaves your computer: the panel runs inside Word and only downloads the add-in itself
 from its website.
 
 ---
 
-## Step 1 – Download the add-in file
+## Install (one minute)
 
-1. Open the TidyCheck page you were given (it looks like `https://<name>.github.io/tidycheck/`).
-2. Click **Download manifest.xml**. If the browser shows a page full of text instead, right-click the button
-   and choose **Save link as…**.
-3. You now have a file called **tidycheck-manifest.xml** (usually in your *Downloads* folder).
+1. On the Windows computer where you use Word, open the TidyCheck page you were given
+   (it looks like `https://<name>.github.io/tidycheck/`) and click **Copy install command**.
+2. Press **Windows key + R**, then **Ctrl + V**, then **Enter**.
+   A black window opens and says *Done! Close Word and open it again.* You can close it.
+3. Close Word completely (all Word windows) and open it again.
 
-> *Screenshot: the TidyCheck web page with a blue "Download manifest.xml" button and two short steps below it.*
-
-Then choose **one** of the three ways below. **A** is the normal way. If you can't share a folder on your
-laptop (common on university or company laptops), use **C**. **B** is for IT administrators.
-
----
-
-## A. Shared folder (recommended)
-
-### A1. Make a folder for the add-in and share it
-
-1. Open File Explorer and create a new folder, for example **Documents\TidyCheck**.
-2. Move **tidycheck-manifest.xml** into that folder.
-3. Right-click the folder → **Properties** → **Sharing** tab → **Share…**
-4. Your own name is already in the list. Click **Share**, then **Done**.
-5. Back in the **Sharing** tab, look at **Network Path**. It looks like `\\YOUR-LAPTOP\TidyCheck`.
-   Select it and copy it (Ctrl+C).
-
-> *Screenshot: the folder's Properties window, Sharing tab. Under "Network File and Folder Sharing" it shows
-> "TidyCheck – Shared" and "Network Path: \\YOUR-LAPTOP\TidyCheck", with a "Share…" button below.*
-
-If the **Share…** button is greyed out or Windows asks for an administrator password, you don't have
-permission to share folders on this laptop: use **C** instead (or ask your IT department for help with A).
-
-### A2. Tell Word to trust that folder
-
-1. Start Word and open any document (or a blank one).
-2. **File** → **Options** → **Trust Center** → **Trust Center Settings…** → **Trusted Add-in Catalogs**.
-3. In **Catalog Url**, paste the network path you copied (`\\YOUR-LAPTOP\TidyCheck`) and click
-   **Add catalog**.
-4. In the list, tick **Show in Menu** next to the path.
-5. Click **OK**, then **OK** again.
-6. **Close Word completely** (all Word windows) and start it again.
-
-> *Screenshot: the Trust Center window with "Trusted Add-in Catalogs" selected on the left. The "Catalog Url"
-> box contains \\YOUR-LAPTOP\TidyCheck, and the table below lists that path with the "Show in Menu" box ticked.*
-
-### A3. Add TidyCheck to Word
-
-1. In Word, on the **Home** tab, click **Add-ins** (on the right), then **More Add-ins**.
-   In some versions it is **Insert** → **Get Add-ins** or **My Add-ins**.
-2. In the window that opens, click **SHARED FOLDER** at the top.
-3. Click **TidyCheck**, then **Add**.
-
-> *Screenshot: the "Office Add-ins" window with three tabs at the top (MY ADD-INS, ADMIN MANAGED, SHARED FOLDER).
-> SHARED FOLDER is selected and shows one tile, "TidyCheck", with a page-and-green-tick icon.*
-
-The **Check Document** button now appears at the right end of the **Home** tab (group *TidyCheck*).
+The **Check Document** button is now at the right end of the **Home** tab (group *TidyCheck*).
 It stays there the next time you start Word.
 
+> *Screenshot: the TidyCheck page with a blue "Copy install command" button and three numbered steps.*
+
+**What the command does:** it downloads the add-in's description file (`manifest.xml`) to
+`%APPDATA%\TidyCheck.xml` and adds one value, `TidyCheck`, under
+`HKEY_CURRENT_USER\Software\Microsoft\Office\16.0\WEF\Developer`, which tells Word to load the add-in described
+in that file. It only uses `curl` and `reg`, which come with Windows, and changes nothing outside your own
+Windows account. The full command is shown on the TidyCheck page under *What does the command do?*
+
 ---
 
-## B. Microsoft 365 admin (for IT administrators)
+## Other ways to install
+
+### For IT administrators: install it for everyone
 
 An administrator of your organisation's Microsoft 365 can install the add-in for you (or for a group)
-without any of the steps above:
+with nothing for the users to do:
 
 1. Go to the **Microsoft 365 admin center** → **Settings** → **Integrated apps** → **Upload custom apps**.
-2. Choose **Office Add-in**, then either upload **tidycheck-manifest.xml** or give the link to
-   the manifest (`https://<name>.github.io/tidycheck/manifest.xml`).
+2. Choose **Office Add-in**, then give the link to the manifest
+   (`https://<name>.github.io/tidycheck/manifest.xml`) or upload the downloaded file.
 3. Assign the users, accept the permissions (*read and write document*) and **Deploy**.
 
 It can take a few hours (up to 24) until the button appears in Word for the assigned users.
 
----
+### If your organisation blocks the command: shared folder
 
-## C. Without sharing a folder (one computer, no administrator rights)
+Use this only if the command above doesn't work on your laptop.
 
-This uses the same mechanism developers use to load add-ins. It works for your Windows account only.
-
-1. Create the folder **Documents\TidyCheck** and move **tidycheck-manifest.xml** into it.
-2. Close Word.
-3. Press **Windows key + R**, type `cmd` and press Enter. A black window opens.
-4. Copy this whole line, paste it into the black window (right-click pastes) and press Enter:
-
-   ```
-   reg add "HKCU\Software\Microsoft\Office\16.0\WEF\Developer" /v db91cef1-09f9-464b-81ce-2ba8865eec0f /t REG_SZ /d "%USERPROFILE%\Documents\TidyCheck\tidycheck-manifest.xml" /f
-   ```
-
-   It should answer *The operation completed successfully.* Close the window.
-5. Start Word. The **Check Document** button appears on the **Home** tab.
-
-If your Documents folder is in OneDrive, the path is different: put the file in `C:\TidyCheck` instead and
-use `/d "C:\TidyCheck\tidycheck-manifest.xml"` in the command.
-
-To remove it again: run the same kind of command with `reg delete "HKCU\Software\Microsoft\Office\16.0\WEF\Developer" /v db91cef1-09f9-464b-81ce-2ba8865eec0f /f`.
+1. Download the manifest: open `https://<name>.github.io/tidycheck/manifest.xml`, press **Ctrl + S** and save
+   it as **tidycheck-manifest.xml** in a new folder, for example **Documents\TidyCheck**.
+2. Right-click the folder → **Properties** → **Sharing** tab → **Share…** → **Share** → **Done**.
+   Copy the **Network Path** shown in the *Sharing* tab (it looks like `\\YOUR-LAPTOP\TidyCheck`).
+   If **Share…** is greyed out or asks for an administrator password, ask your IT department to use the
+   admin method above.
+3. In Word: **File** → **Options** → **Trust Center** → **Trust Center Settings…** → **Trusted Add-in Catalogs**.
+   Paste the network path into **Catalog Url**, click **Add catalog**, tick **Show in Menu**, click **OK** twice
+   and restart Word.
+4. In Word: **Home** → **Add-ins** → **More Add-ins** (or **Insert** → **Get Add-ins**) → **SHARED FOLDER** →
+   **TidyCheck** → **Add**.
 
 ---
 
@@ -131,11 +88,11 @@ To remove it again: run the same kind of command with `reg delete "HKCU\Software
 
 ## Updates
 
-- **Most updates are automatic.** The add-in is loaded from its website each time Word starts, so you get
+- **Updates are automatic.** The add-in is loaded from its website each time Word starts, so you get
   new versions without doing anything. Close and reopen Word to get an update immediately.
-- **Sometimes you will be asked to replace the add-in file** (for example when the button or name changes).
-  Download **manifest.xml** again from the web page and replace the old file in your *TidyCheck* folder
-  (keep the same file name), then restart Word.
+- **Rarely you will be asked to install again** (for example when the button or name changes): run the
+  install command from the TidyCheck page again and restart Word. (Shared folder: download the manifest again
+  into your *TidyCheck* folder, keeping the same file name.)
 - **If Word keeps showing an old version:** close Word, open File Explorer, paste
   `%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\` into the address bar, delete everything in that folder,
   and start Word again. (This only clears Word's add-in cache; your documents are not affected.)
@@ -144,8 +101,22 @@ To remove it again: run the same kind of command with `reg delete "HKCU\Software
 
 | Problem | What to do |
 | --- | --- |
-| *SHARED FOLDER* is empty | Check that the path in Trust Center is exactly the network path, that **Show in Menu** is ticked, and that the .xml file is directly in that folder. Restart Word. |
+| The black window shows a `curl:` error | No internet connection, or your network blocks the site. Check that the TidyCheck page opens in your browser, then run the command again. |
+| The black window says `'curl' is not recognized` | Your Windows 10 is older than version 1803 (2018). Install Windows updates, or use the shared folder. |
+| Nothing happens, or the command is blocked | Your organisation may block commands on managed laptops: ask IT to use the admin method, or use the shared folder. |
+| No **Check Document** button after restarting Word | Make sure every Word window was closed (check the taskbar), then open Word again. In a narrow Word window the button can be folded into a **TidyCheck** group button at the right end of the *Home* tab. |
 | The panel stays blank or shows an error | Check your internet connection, then open the TidyCheck web page in a browser. If it doesn't load, the site is down – ask whoever gave you the link. |
 | "This version of Word is too old" | TidyCheck needs Word 2019, Word 2021 or Microsoft 365. |
 | Some checks say "skipped" | Word didn't give the add-in the full document details (this can happen with protected documents). Headings are still checked. |
-| Remove the add-in | **Home** → **Add-ins** → **More Add-ins** → **MY ADD-INS**, right-click *TidyCheck* → **Remove**. For A, also remove the folder in Trust Center → Trusted Add-in Catalogs. For C, run the `reg delete` command. |
+
+## Removing TidyCheck
+
+On the TidyCheck page open **Remove TidyCheck**, copy the command and run it the same way
+(**Windows key + R**, **Ctrl + V**, **Enter**), then restart Word. The command is:
+
+```
+cmd /k reg delete HKCU\Software\Microsoft\Office\16.0\WEF\Developer /f /v TidyCheck >nul && del "%APPDATA%\TidyCheck.xml" && echo TidyCheck is removed. Close Word and open it again.
+```
+
+If you used the shared folder: **Home** → **Add-ins** → **More Add-ins** → **MY ADD-INS**, right-click
+*TidyCheck* → **Remove**, then remove the folder in Trust Center → Trusted Add-in Catalogs.

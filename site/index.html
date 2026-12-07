@@ -4,37 +4,147 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>TidyCheck for Word</title>
+    <link rel="icon" href="assets/icon-32.png" />
     <style>
-      :root { --fg: #1b1b1b; --muted: #5c5c5c; --bg: #ffffff; --accent: #185abd; --card: #f4f6fa; }
-      @media (prefers-color-scheme: dark) {
-        :root { --fg: #f0f0f0; --muted: #b5b5b5; --bg: #1c1c1c; --accent: #7fb0ff; --card: #262a31; }
+      :root {
+        --fg: #1b1b1b; --muted: #5c5c5c; --bg: #ffffff; --card: #f4f6fa; --line: #d5dbe5;
+        --accent: #185abd; --accent-fg: #ffffff; --ok: #107c10;
       }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --fg: #f0f0f0; --muted: #b5b5b5; --bg: #1c1c1c; --card: #262a31; --line: #3d4450;
+          --accent: #7fb0ff; --accent-fg: #10141a; --ok: #6ccb5f;
+        }
+      }
+      * { box-sizing: border-box; }
       body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 "Segoe UI", system-ui, sans-serif; }
-      main { max-width: 720px; margin: 0 auto; padding: 32px 16px 48px; }
-      h1 { margin: 0 0 4px; font-size: 28px; }
+      main { max-width: 680px; margin: 0 auto; padding: 32px 16px 48px; }
+      header { display: flex; gap: 14px; align-items: center; }
+      header img { width: 48px; height: 48px; flex: none; }
+      h1 { margin: 0; font-size: 28px; line-height: 1.2; }
+      h2 { margin: 0 0 16px; font-size: 20px; }
+      p { margin: 8px 0; }
       .muted { color: var(--muted); }
-      .card { background: var(--card); border-radius: 10px; padding: 16px 20px; margin: 20px 0; }
-      a.button { display: inline-block; background: var(--accent); color: #fff; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: 600; }
-      @media (prefers-color-scheme: dark) { a.button { color: #10141a; } }
-      ol li { margin: 6px 0; }
-      code { background: var(--card); padding: 1px 5px; border-radius: 4px; }
+      .card { background: var(--card); border-radius: 12px; padding: 20px; margin: 24px 0; }
+      .notice { border-left: 4px solid var(--accent); background: var(--card); border-radius: 6px; padding: 12px 16px; margin: 24px 0 0; }
+      ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+      ol.steps > li { counter-increment: step; position: relative; padding-left: 46px; margin-bottom: 22px; }
+      ol.steps > li:last-child { margin-bottom: 0; }
+      ol.steps > li::before {
+        content: counter(step); position: absolute; left: 0; top: -1px; width: 32px; height: 32px; border-radius: 50%;
+        background: var(--accent); color: var(--accent-fg); font-weight: 700; display: grid; place-items: center;
+      }
+      .step { font-weight: 600; }
+      .step + p { margin-top: 2px; }
+      button {
+        font: inherit; font-weight: 600; cursor: pointer; border: 1px solid var(--accent); border-radius: 6px;
+        padding: 9px 18px; background: var(--accent); color: var(--accent-fg); margin-top: 8px;
+      }
+      button.secondary { background: transparent; color: var(--accent); padding: 5px 12px; }
+      button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+      .status { color: var(--ok); font-weight: 600; margin-left: 10px; }
+      kbd {
+        font: 600 14px "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--fg); white-space: nowrap;
+        border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 5px; padding: 0 7px;
+      }
+      pre {
+        margin: 8px 0 0; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+        white-space: pre-wrap; word-break: break-all; user-select: all;
+        font: 13px/1.5 Consolas, "Cascadia Mono", monospace;
+      }
+      details { border-top: 1px solid var(--line); padding: 12px 0; }
+      details:last-of-type { border-bottom: 1px solid var(--line); }
+      summary { cursor: pointer; font-weight: 600; }
+      footer { margin-top: 28px; font-size: 14px; }
+      a { color: var(--accent); }
     </style>
   </head>
   <body>
     <main>
-      <h1>TidyCheck for Word</h1>
-      <p class="muted">Version %VERSION%. Checks headings, captions and styles in long documents and jumps to each problem.</p>
+      <header>
+        <img src="assets/icon-64.png" alt="" />
+        <div>
+          <h1>TidyCheck for Word</h1>
+          <p class="muted" style="margin: 2px 0 0">Finds heading, caption and style problems in long documents and jumps to each one.</p>
+        </div>
+      </header>
 
-      <div class="card">
-        <p><strong>Step 1.</strong> Download the add-in file (right-click &rarr; <em>Save link as&hellip;</em> if it opens as text):</p>
-        <p><a class="button" href="%BASE_URL%manifest.xml" download="tidycheck-manifest.xml">Download manifest.xml</a></p>
-        <p><strong>Step 2.</strong> Follow the installation guide you received (INSTALL.md): put the file in a shared folder,
-          add that folder as a <em>Trusted Add-in Catalog</em> in Word, then add <em>TidyCheck</em> from
-          <em>Add-ins &rarr; Shared Folder</em>.</p>
-      </div>
+      <p id="not-windows" class="notice" hidden>
+        This installer is for <strong>Word on Windows</strong>. Open this page on the Windows computer where you use Word.
+      </p>
 
-      <p class="muted">The add-in itself runs from this site: <code>%BASE_URL%taskpane.html</code>. Updates published here
-        are picked up automatically the next time Word starts.</p>
+      <section class="card" aria-labelledby="install">
+        <h2 id="install">Install in three steps</h2>
+        <ol class="steps">
+          <li>
+            <div class="step">Copy the install command</div>
+            <button type="button" data-copy="install-cmd">Copy install command</button><span class="status" role="status"></span>
+          </li>
+          <li>
+            <div class="step">Press <kbd>&#8862; Win</kbd> + <kbd>R</kbd>, then <kbd>Ctrl</kbd> + <kbd>V</kbd>, then <kbd>Enter</kbd></div>
+            <p class="muted">A black window opens and says <em>%DONE_MESSAGE%</em> You can close it.</p>
+          </li>
+          <li>
+            <div class="step">Close Word completely and open it again</div>
+            <p class="muted">The <strong>Check Document</strong> button is now at the right end of the <strong>Home</strong> tab.</p>
+          </li>
+        </ol>
+      </section>
+
+      <details>
+        <summary>What does the command do?</summary>
+        <p>
+          It saves the add-in's description file in your user folder (<code>TidyCheck.xml</code>) and tells Word where to find it.
+          It only uses programs that come with Windows, changes nothing outside your own Windows account and needs no administrator
+          rights. TidyCheck itself runs inside Word from this website, and your documents never leave your computer.
+        </p>
+        <pre id="install-cmd">%INSTALL_CMD%</pre>
+      </details>
+
+      <details>
+        <summary>Remove TidyCheck</summary>
+        <p>Copy this command, run it the same way (<kbd>&#8862; Win</kbd> + <kbd>R</kbd>, <kbd>Ctrl</kbd> + <kbd>V</kbd>, <kbd>Enter</kbd>) and restart Word.</p>
+        <pre id="uninstall-cmd">%UNINSTALL_CMD%</pre>
+        <button type="button" class="secondary" data-copy="uninstall-cmd">Copy remove command</button><span class="status" role="status"></span>
+      </details>
+
+      <details>
+        <summary>For IT administrators: install it for everyone</summary>
+        <p>
+          In the <strong>Microsoft 365 admin center</strong> &rarr; <strong>Settings</strong> &rarr; <strong>Integrated apps</strong> &rarr;
+          <strong>Upload custom apps</strong>, choose <em>Office Add-in</em> and give the manifest link:
+        </p>
+        <pre>%BASE_URL%manifest.xml</pre>
+        <p>The button then appears in Word for the assigned users within a day, with nothing for them to do.</p>
+      </details>
+
+      <footer class="muted">
+        <p>
+          You need Word for Microsoft 365, Word 2021 or Word 2019 on Windows. Updates arrive automatically when Word starts.
+          <!--guide--><a href="%GUIDE_URL%">Full guide and troubleshooting</a>.<!--/guide-->
+        </p>
+        <p>Version %VERSION%</p>
+      </footer>
     </main>
+    <script>
+      var ua = navigator.userAgent;
+      if (!/Windows/.test(ua) || /Windows Phone/.test(ua)) document.getElementById("not-windows").hidden = false;
+
+      document.querySelectorAll("button[data-copy]").forEach(function (button) {
+        var status = button.nextElementSibling;
+        var source = document.getElementById(button.dataset.copy);
+        function selectForManualCopy() {
+          source.closest("details").open = true;
+          getSelection().selectAllChildren(source);
+          status.textContent = "Press Ctrl+C to copy";
+        }
+        button.addEventListener("click", function () {
+          if (!navigator.clipboard) return selectForManualCopy();
+          navigator.clipboard.writeText(source.textContent).then(function () {
+            status.textContent = "✓ Copied";
+          }, selectForManualCopy);
+        });
+      });
+    </script>
   </body>
 </html>

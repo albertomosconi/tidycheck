@@ -17,6 +17,45 @@ function productionUrl() {
   return url.endsWith("/") ? url : url + "/";
 }
 
+/** The Windows+R box ignores everything after this many characters. */
+const RUN_BOX_MAX = 259;
+
+/**
+ * One-line install / remove commands for end users to paste into Windows+R (shown on the start page).
+ * Install = download the manifest to %APPDATA% (roams with HKCU on roaming profiles) and register it under
+ * HKCU\...\WEF\Developer, which Word reads at startup: no admin rights, no network share, no Trust Center.
+ * Tested in Word for Microsoft 365: the value name can be anything, but the data must be a local path
+ * (an https URL there doesn't load the add-in).
+ */
+function endUserCommands(baseUrl) {
+  const key = String.raw`HKCU\Software\Microsoft\Office\16.0\WEF\Developer`;
+  const file = String.raw`"%APPDATA%\TidyCheck.xml"`;
+  const core = `cmd /k curl -fsSo ${file} ${baseUrl}manifest.xml && reg add ${key} /f /v TidyCheck /d ${file}`;
+  const done = "Done! Close Word and open it again.";
+  // With a long base URL, fall back to reg's own success message rather than a command the box would cut off.
+  const variants = [
+    { install: `${core} >nul && echo ${done}`, done },
+    { install: core, done: "The operation completed successfully." },
+  ];
+  const fit = variants.find((v) => v.install.length <= RUN_BOX_MAX);
+  if (!fit) {
+    throw new Error(
+      `[tidycheck] Install command is ${core.length} characters, the Windows+R box takes ${RUN_BOX_MAX}: use a shorter ADDIN_BASE_URL.`
+    );
+  }
+  const uninstall = `cmd /k reg delete ${key} /f /v TidyCheck >nul && del ${file} && echo TidyCheck is removed. Close Word and open it again.`;
+  return { ...fit, uninstall };
+}
+
+const escapeHtml = (s) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Link to INSTALL.md on GitHub when building in GitHub Actions (which sets these variables), else "". */
+function guideUrl() {
+  const { GITHUB_SERVER_URL: server, GITHUB_REPOSITORY: repo } = process.env;
+  return server && repo ? `${server}/${repo}/blob/HEAD/INSTALL.md` : "";
+}
+
 async function getHttpsOptions() {
   const devCerts = require("office-addin-dev-certs");
   const httpsOptions = await devCerts.getHttpsServerOptions();
@@ -78,11 +117,21 @@ module.exports = async (env, options) => {
             },
           },
           {
-            // Landing page of the hosted site: lets the end user download the manifest.
+            // Start page of the hosted site: the end-user installer (copy a command, paste it into Windows+R).
             from: "site/index.html",
             to: "index.html",
             transform(content) {
-              return content.toString().replace(/%BASE_URL%/g, baseUrl).replace(/%VERSION%/g, version);
+              const cmd = endUserCommands(baseUrl);
+              const guide = guideUrl();
+              let html = content.toString();
+              if (!guide) html = html.replace(/<!--guide-->[\s\S]*?<!--\/guide-->/g, "");
+              return html
+                .replace(/%INSTALL_CMD%/g, escapeHtml(cmd.install))
+                .replace(/%UNINSTALL_CMD%/g, escapeHtml(cmd.uninstall))
+                .replace(/%DONE_MESSAGE%/g, escapeHtml(cmd.done))
+                .replace(/%GUIDE_URL%/g, guide)
+                .replace(/%BASE_URL%/g, baseUrl)
+                .replace(/%VERSION%/g, version);
             },
           },
         ],

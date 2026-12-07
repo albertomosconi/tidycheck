@@ -8,7 +8,8 @@ and jumps to each one on click. Office.js + TypeScript + React (Fluent UI v9), X
   <img src="docs/images/settings-panel.png" alt="Settings tab: conventions and per-check switches, severity and options" width="300">
 </p>
 
-- **End users:** see [INSTALL.md](INSTALL.md).
+- **End users:** open the hosted page, copy one command and paste it into Windows+R (no admin rights);
+  see [INSTALL.md](INSTALL.md).
 - **Speed:** a 242-page thesis (1,776 paragraphs) is checked in about 0.4 s in Word desktop, including a 69 MB
   version full of photos (about 0.5 s for the first check after opening the document).
 
@@ -195,8 +196,15 @@ The add-in is a set of static files; any HTTPS static host works.
 **GitHub Pages (included):** push the repository to GitHub, then in *Settings → Pages* set *Source* to
 **GitHub Actions**. Every push to `main` runs `.github/workflows/deploy.yml`: typecheck, unit tests, build with
 `ADDIN_BASE_URL=https://<owner>.github.io/<repo>/`, deploy. (For a custom domain set the repository variable
-`ADDIN_BASE_URL`.) The site's start page offers `manifest.xml` for download; give users that URL and
-[INSTALL.md](INSTALL.md).
+`ADDIN_BASE_URL`.) Give users the site's URL: its start page (`site/index.html`) is the installer.
+
+**How end users install:** the start page shows a one-line command, generated at build time from
+`ADDIN_BASE_URL` (`endUserCommands` in `webpack.config.js`), to paste into Windows+R. It downloads the manifest
+to `%APPDATA%\TidyCheck.xml` and registers it under `HKCU\Software\Microsoft\Office\16.0\WEF\Developer`
+(value `TidyCheck`), which Word reads at startup: no admin rights, network share or Trust Center needed. The
+value must be a local path (Word ignores an https URL there), and the Run box takes at most 259 characters,
+so the build drops the custom success message for a longer `ADDIN_BASE_URL` and fails if the command still
+doesn't fit. When built in GitHub Actions the page links to INSTALL.md on GitHub; local builds leave the link out.
 
 **Elsewhere:** `ADDIN_BASE_URL=https://example.org/tidycheck/ npm run build` and upload `dist/`.
 The build rewrites every `https://localhost:3000/` URL in `manifest.xml` to that address.
@@ -204,7 +212,8 @@ The build rewrites every `https://localhost:3000/` URL in `manifest.xml` to that
 **Updating:** code changes reach users automatically the next time Word starts (bundles have content hashes;
 Word may cache for a while — users can clear `%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\`). When
 `manifest.xml` changes (name, ribbon, permissions, icons URLs), bump `<Version>` in `manifest.xml` and
-`version` in `package.json`, deploy, and ask users to download the manifest again into their shared folder.
+`version` in `package.json`, deploy, and ask users to run the install command again (or, with the shared
+folder, to download the manifest again).
 
 ## Configuration file
 
