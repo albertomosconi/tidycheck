@@ -1,0 +1,167 @@
+{
+ "clean.docx": [],
+ "headings.docx": [
+  {
+   "rule": "heading-skipped-level",
+   "text": "1.0.1skippedalevel"
+  },
+  {
+   "rule": "heading-skipped-level",
+   "text": "2.3.0.1deepskip"
+  },
+  {
+   "rule": "heading-first-level",
+   "text": "preface"
+  },
+  {
+   "rule": "heading-empty",
+   "text": ""
+  },
+  {
+   "rule": "heading-fake",
+   "text": "resultsofthepilotstudy"
+  },
+  {
+   "rule": "heading-fake",
+   "text": "methodologyoverview"
+  },
+  {
+   "rule": "heading-direct-formatting",
+   "text": "chapter2formattedheading"
+  },
+  {
+   "rule": "heading-direct-formatting",
+   "text": "2.1centeredheading"
+  },
+  {
+   "rule": "body-direct-formatting",
+   "text": "methodologyoverview"
+  }
+ ],
+ "captions.docx": [
+  {
+   "rule": "caption-missing",
+   "text": ""
+  },
+  {
+   "rule": "caption-missing",
+   "text": ""
+  },
+  {
+   "rule": "caption-missing",
+   "text": "column1"
+  },
+  {
+   "rule": "caption-missing",
+   "text": ""
+  },
+  {
+   "rule": "caption-missing",
+   "text": "column1"
+  },
+  {
+   "rule": "caption-style",
+   "text": "figure3:captioninnormalstyle."
+  },
+  {
+   "rule": "caption-direct-formatting",
+   "text": "figure4:captionwithdirectforma"
+  },
+  {
+   "rule": "caption-direct-formatting",
+   "text": "table2:captionwithrightalignme"
+  },
+  {
+   "rule": "caption-manual-number",
+   "text": "figure5:numbertypedbyhand."
+  },
+  {
+   "rule": "caption-mixed-labels",
+   "text": "fig.6:abbreviatedlabel."
+  },
+  {
+   "rule": "caption-mixed-labels",
+   "text": "figure1:differentseqidentifier"
+  }
+ ],
+ "styles.docx": [
+  {
+   "rule": "style-not-allowed",
+   "text": "furtherboundarysystemmethodpre"
+  },
+  {
+   "rule": "style-not-allowed",
+   "text": "chapter4usesastylewithpagebrea"
+  },
+  {
+   "rule": "body-direct-formatting",
+   "text": "systemdataframeworksampledesig"
+  },
+  {
+   "rule": "body-direct-formatting",
+   "text": "studyfurthervaluesframeworkmet"
+  },
+  {
+   "rule": "body-direct-formatting",
+   "text": "comparisonvariationsignificant"
+  },
+  {
+   "rule": "body-direct-formatting",
+   "text": "modelstructureliteraturecondit"
+  },
+  {
+   "rule": "body-direct-formatting",
+   "text": "valuesperformanceparameterresp"
+  },
+  {
+   "rule": "body-direct-formatting",
+   "text": "effectconsistenteffectrobustmo"
+  },
+  {
+   "rule": "empty-paragraphs",
+   "text": ""
+  },
+  {
+   "rule": "page-break-before-heading",
+   "text": "chapter2afteramanualpagebreak"
+  },
+  {
+   "rule": "page-break-before-heading",
+   "text": "chapter3breakinsideheading"
+  }
+ ],
+ "long-thesis.docx": [
+  {
+   "rule": "heading-skipped-level",
+   "text": "toodeepaheading"
+  },
+  {
+   "rule": "heading-empty",
+   "text": ""
+  },
+  {
+   "rule": "heading-fake",
+   "text": "preliminaryobservations"
+  },
+  {
+   "rule": "caption-missing",
+   "text": ""
+  },
+  {
+   "rule": "caption-manual-number",
+   "text": "figure99:amanuallynumberedcapt"
+  },
+  {
+   "rule": "caption-mixed-labels",
+   "text": "fig.33:effectconsistentmethodc"
+  },
+  {
+   "rule": "body-direct-formatting",
+   "text": "accuracyboundarycurrentevaluat"
+  },
+  {
+   "rule": "empty-paragraphs",
+   "text": ""
+  }
+ ]
+}

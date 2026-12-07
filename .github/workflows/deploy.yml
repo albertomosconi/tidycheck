@@ -1,0 +1,58 @@
+# Builds the add-in and publishes dist/ to GitHub Pages on every push to main.
+# One-time setup: repository Settings > Pages > Build and deployment > Source: "GitHub Actions".
+# The manifest URLs become https://<owner>.github.io/<repo>/ unless the repository variable
+# ADDIN_BASE_URL is set (Settings > Secrets and variables > Actions > Variables), e.g. for a custom domain.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Work out the public URL
+        env:
+          OVERRIDE: ${{ vars.ADDIN_BASE_URL }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+        run: |
+          if [ -n "$OVERRIDE" ]; then url="$OVERRIDE"
+          elif [ "${REPO,,}" = "${OWNER,,}.github.io" ]; then url="https://${OWNER,,}.github.io/"
+          else url="https://${OWNER,,}.github.io/${REPO}/"; fi
+          echo "ADDIN_BASE_URL=$url" >> "$GITHUB_ENV"
+          echo "Add-in URL: $url"
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
