@@ -219,6 +219,7 @@ class Walker {
     };
     this.textBuf = [];
     this.lastBreakOffset = 0;
+    this.objectPending = false;
     this.inline(p);
     const text = this.textBuf.join("");
     this.cur.text = text;
@@ -231,6 +232,8 @@ class Walker {
   }
 
   private lastBreakOffset = 0;
+  /** An object without run text (picture, equation, symbol...) came after the last run: see RunInfo.afterObject. */
+  private objectPending = false;
 
   private inFieldCode(): boolean {
     return this.fieldStack.some((f) => f.state === "code");
@@ -280,6 +283,7 @@ class Walker {
         }
       } else if (el.ns === NS.m && (ln === "oMath" || ln === "oMathPara")) {
         this.cur.hasMath = true;
+        this.objectPending = true;
         for (const t of descendants(el, NS.m, "t")) this.textBuf.push(textContent(t));
       } else if (isNs(el, NS.mc, "AlternateContent")) {
         this.inlineList(alternateContentChoice(el));
@@ -303,9 +307,15 @@ class Walker {
           direct,
           charStyleId,
           inFieldResult: this.inFieldResult(),
+          ...(this.objectPending ? { afterObject: true as const } : {}),
         });
         runText = "";
+        this.objectPending = false;
       }
+    };
+    const object = () => {
+      flush();
+      this.objectPending = true;
     };
     const pushText = (s: string) => {
       if (this.inFieldCode()) return;
@@ -327,16 +337,23 @@ class Walker {
             case "br": {
               const type = wAttr(el, "type");
               if (type === "page") {
-                flush();
+                object();
                 const pb = this.cur.pageBreaks;
                 if (pb.count === 0 && this.textBuf.join("").trim() === "") pb.atStart = true;
                 pb.count++;
                 this.lastBreakOffset = this.textBuf.join("").length;
-              } else if (type !== "column") {
+              } else if (type === "column") {
+                object();
+              } else {
                 pushText("\v");
               }
               break;
             }
+            case "sym":
+            case "footnoteReference":
+            case "endnoteReference":
+              object();
+              break;
             case "cr":
               pushText("\v");
               break;
@@ -371,20 +388,20 @@ class Walker {
               break;
             }
             case "drawing": {
-              flush();
+              object();
               const d = parseDrawing(el, this.theme);
               if (d) this.cur.drawings.push(d);
               break;
             }
             case "pict": {
-              flush();
+              object();
               const d = parseVml(el, this.theme);
               if (d) this.cur.drawings.push(d);
               else this.cur.hasObject = true;
               break;
             }
             case "object": {
-              flush();
+              object();
               const ole = descendants(el, NS.o, "OLEObject")[0];
               const progId = (ole && attr(ole, "ProgID")) ?? "";
               if (/^Equation/i.test(progId)) this.cur.hasMath = true;

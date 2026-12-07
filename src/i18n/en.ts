@@ -224,6 +224,19 @@ const rules = {
       },
     },
   },
+  "double-spaces": {
+    name: "Double spaces",
+    description:
+      "Two or more spaces in a row, e.g. two spaces after a period, or spaces used to indent or line up text. To fix them all at once, use Find and Replace (Ctrl+H): replace two spaces with one, and repeat until nothing is found. Text produced by fields (citations, bibliography, table of contents) is not checked.",
+    options: {
+      checkLeading: {
+        label: "Report spaces at the start of a paragraph",
+        help: "Spaces typed to indent or center a paragraph.",
+      },
+      ignoreCode: { label: "Ignore text in a monospaced font (code)" },
+      checkTables: CHECK_TABLES,
+    },
+  },
   "page-break-before-heading": {
     name: "Manual page break before heading",
     description:
@@ -435,6 +448,11 @@ export const en = {
       `${p.count} empty paragraph${p.count === 1 ? "" : "s"} in a row used for spacing.`,
     snippetEmptyBefore: (p: { text: string }) => `(empty) before “${p.text}”`,
     snippetEmptyAtEnd: "(empty) at the end of the document",
+    doubleSpace: "Two or more spaces in a row. Delete the extra space; to line text up, use a tab.",
+    leadingSpaces:
+      "The paragraph starts with spaces. To indent or center it, use the paragraph’s indent or alignment instead.",
+    snippetDoubleSpaces: (p: { count: number; text: string }) =>
+      `${p.count} times in this paragraph, the first: ${p.text}`,
 
     /* ---- direct formatting differences (listed in the messages above) ---- */
     fmtAlignment: (p: { value: Alignment; style: Alignment }) =>

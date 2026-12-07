@@ -10,6 +10,7 @@ import { captionManualNumber } from "./captionManualNumber";
 import { captionMissing } from "./captionMissing";
 import { captionMixedLabels } from "./captionMixedLabels";
 import { captionStyle } from "./captionStyle";
+import { doubleSpaces } from "./doubleSpaces";
 import { emptyParagraphs } from "./emptyParagraphs";
 import { headingDirectFormatting } from "./headingDirectFormatting";
 import { headingEmpty } from "./headingEmpty";
@@ -40,5 +41,6 @@ export const ALL_RULES: Rule[] = [
   r(bodyDirectFormatting),
   r(bodyAlignment),
   r(emptyParagraphs),
+  r(doubleSpaces),
   r(pageBreakBeforeHeading),
 ];

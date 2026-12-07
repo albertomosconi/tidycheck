@@ -431,6 +431,12 @@ async function styles() {
     P(para()),
     Empty(), // single empty paragraph: allowed by default
     P(para()),
+    P("The experiment ended.  The results were clear and the method worked."), // double-spaces
+    Runs(["The samples were dried overnight. ", " Then they were weighed twice."]), // double-spaces (over two runs)
+    P("Several sentences.  Each one is followed.  By two spaces."), // double-spaces (one issue, 2 places)
+    P("Text pasted from a web page.\xa0 It has a no-break space before the space."), // double-spaces
+    P("      This line was centered with spaces instead of alignment."), // double-spaces (at the start)
+    P("This sentence has single spaces only and ends with two spaces.  "), // OK (trailing)
     PageBreakPara(),
     H(1, "Chapter 2 After a manual page break"), // page-break-before-heading
     P(para()),

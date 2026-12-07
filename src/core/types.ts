@@ -59,6 +59,11 @@ export interface RunInfo {
   charStyleId?: string;
   /** True when the run is the visible result of a field (e.g. the number produced by SEQ). */
   inFieldResult: boolean;
+  /**
+   * Set when something that has no text in `runs` (a picture, equation, symbol, note reference or page
+   * break) sits between the previous run and this one, so their texts don't actually touch.
+   */
+  afterObject?: true;
 }
 
 export type DrawingKind =

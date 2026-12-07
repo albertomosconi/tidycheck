@@ -35,6 +35,7 @@ Every check can be switched off, has a configurable severity and its own options
 | Direct formatting in body text | `body-direct-formatting` | info | Direct formatting in body paragraphs; bold/italic on a few words is ignored by default. |
 | Body text alignment | `body-alignment` | warning | Body text not justified (or left/centered/right, configurable). A style that isn't aligned that way is reported once, naming the style it inherits the alignment from; paragraphs aligned by hand are reported one by one. The title page (before the first heading), tables, equations, headings and captions are skipped. |
 | Empty paragraphs for spacing | `empty-paragraphs` | info | More than *N* empty paragraphs in a row. |
+| Double spaces | `double-spaces` | warning | Two or more spaces in a row (also with a no-break space), once per paragraph, and spaces typed at the start of a paragraph to indent or center it. Spaces at the end of a line, text produced by fields (citations, bibliography, TOC) and text in a monospaced font (code) are skipped; pictures, equations, symbols and note references between two spaces don't count. |
 | Manual page break before heading | `page-break-before-heading` | info | Page-break characters before a heading instead of "page break before" in the style. |
 
 ### Where the checks are approximate (Word API limits)

@@ -1,6 +1,7 @@
 /** Unit tests for each rule on small OOXML fragments (no Word needed). */
 import { describe, expect, test } from "vitest";
 import { defaultConfig, LinterConfig } from "../src/core/config";
+import { buildDocModel } from "../src/core/model";
 import { ALL_RULES } from "../src/core/rules";
 import { renderMsg } from "../src/i18n";
 import { lint, modelFromXml } from "./helpers/docx";
@@ -450,6 +451,97 @@ describe("empty-paragraphs", () => {
   });
   test("empty table cells and page breaks don't count", () => {
     expect(check(R, [table([["", "", ""], ["", "", ""]]), pageBreak(), empty(), p(BODY)])).toHaveLength(0);
+  });
+});
+
+describe("double-spaces", () => {
+  const R = "double-spaces";
+  const MATH = `<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x</m:t></m:r></m:oMath>`;
+  test("a double space is reported and selected with the words around it", () => {
+    const issues = check(R, [p("The experiment ended.  The results were clear.")]);
+    expect(issues).toHaveLength(1);
+    expect(issues[0].message).toContain("Two or more spaces in a row");
+    expect(issues[0].target.highlightText).toBe("ended.  The");
+    expect(issues[0].snippet).toBe("The experiment ended.··The results were clear.");
+  });
+  test("spaces split over two runs count", () => {
+    expect(check(R, [p([run("The experiment ended. "), run(" The results were clear.")])])).toHaveLength(1);
+  });
+  test("one issue per paragraph, at the first double space; the snippet counts them", () => {
+    const issues = check(R, [p("One.  Two.   Three.  Four."), p(BODY)]);
+    expect(issues).toHaveLength(1);
+    expect(issues[0].target.highlightText).toBe("One.  Two.");
+    expect(issues[0].snippet).toBe("3 times in this paragraph, the first: One.··Two. Three. Four.");
+  });
+  test("long context is shortened at word boundaries", () => {
+    const long = "This sentence is long enough to need shortening on both sides of the gap";
+    const [issue] = check(R, [p(`${long}.  ${long}.`)]);
+    expect(issue.snippet).toBe("…on both sides of the gap.··This sentence is long enough…");
+  });
+  test("single, trailing and before-tab spaces are fine", () => {
+    const tab = p([run("Name  "), `<w:r><w:tab/></w:r>`, run("Value")]);
+    const issues = check(R, [p(BODY), p("Ends with spaces.   "), tab, p("   "), empty(), p("Control  case.")]);
+    expect(issues.map((i) => i.target.paragraphIndex)).toEqual([5]); // only the control
+  });
+  test("no-break space next to a space counts (text pasted from web pages)", () => {
+    const [issue] = check(R, [p("The end.\xa0 Next sentence.")]);
+    expect(issue.snippet).toBe("The end.°·Next sentence.");
+  });
+  test("spaces at the start of a paragraph are reported separately, selecting the paragraph", () => {
+    const issues = check(R, [p("      Centered with spaces.  And a double space.")]);
+    expect(issues.map((i) => i.message)).toEqual([
+      expect.stringContaining("starts with spaces"),
+      expect.stringContaining("Two or more spaces"),
+    ]);
+    expect(issues[0].target.highlightText).toBeUndefined();
+    expect(issues[0].snippet).toBe("······Centered with spaces. And a…");
+    expect(check(R, [p("    Indented.")], opt(R, { checkLeading: false }))).toHaveLength(0);
+  });
+  test("pictures, equations, symbols and note references between two spaces don't count", () => {
+    const sym = `<w:r><w:sym w:font="Symbol" w:char="F061"/></w:r>`;
+    const note = `<w:r><w:footnoteReference w:id="1"/></w:r>`;
+    const issues = check(R, [
+      p([run("The icon "), picture({ wCm: 0.5, hCm: 0.5 }), run(" shows it.")]),
+      p([run("where "), MATH, run(" is the input.")]),
+      p([run("The angle "), sym, run(" is small.")]),
+      p([run("As shown "), note, run(" before.")]),
+      p([run("Control "), run(" case.")]),
+    ]);
+    expect(issues.map((i) => i.target.paragraphIndex)).toEqual([4]); // only the control
+  });
+  test("the selection stays within the text next to the spaces", () => {
+    const [issue] = check(R, [p([run("where "), MATH, run(" is the input.  Next sentence.")])]);
+    expect(issue.target.highlightText).toBe("input.  Next");
+    expect(issue.snippet).toBe("is the input.··Next sentence.");
+  });
+  test("field results (citations, TOC...) are skipped, the text around them is not", () => {
+    const cite = complexField("ADDIN ZOTERO_ITEM CSL_CITATION", "(Smith  2020)");
+    expect(check(R, [p([run("As reported "), cite, run(".")])])).toHaveLength(0);
+    expect(check(R, [p([run("As reported  "), cite, run(".")])])).toHaveLength(1);
+  });
+  test("code in a monospaced font (direct or from the style) is skipped unless configured", () => {
+    const CODE_STYLE = STYLES_XML.replace(
+      "</w:styles>",
+      `<w:style w:type="paragraph" w:customStyle="1" w:styleId="Code"><w:name w:val="Code"/><w:basedOn w:val="Normal"/>` +
+        `<w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/></w:rPr></w:style></w:styles>`
+    );
+    const code = p([run("for (i = 0;  i &lt; n;  i++)", { font: "Courier New" })]);
+    const inline = p([run("Call "), run("f(a,  b)", { font: "Fira Code" }), run(" first.")]);
+    const styled = p("if (x)  return;", { style: "Code" });
+    expect(check(R, [code, inline, styled], undefined, CODE_STYLE)).toHaveLength(0);
+    expect(check(R, [code, inline, styled], opt(R, { ignoreCode: false }), CODE_STYLE)).toHaveLength(3);
+    expect(check(R, [p([run("Not  code.", { font: "Monotype Corsiva" })])])).toHaveLength(1);
+  });
+  test("tables are checked unless turned off", () => {
+    expect(check(R, [table([["Value  one", "Two"]])])).toHaveLength(1);
+    expect(check(R, [table([["Value  one", "Two"]])], opt(R, { checkTables: false }))).toHaveLength(0);
+  });
+  test("works without the document XML (paragraph text only)", () => {
+    const model = buildDocModel({ parts: null, api: [{ text: "Plain  text.", style: "Normal" }] });
+    const cfg = defaultConfig(ALL_RULES);
+    const issues = lint(model, cfg).issues.filter((i) => i.ruleId === R);
+    expect(issues).toHaveLength(1);
+    expect(issues[0].target.highlightText).toBe("Plain  text.");
   });
 });
 

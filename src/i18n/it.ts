@@ -258,6 +258,19 @@ const rules: Dict["rules"] = {
       },
     },
   },
+  "double-spaces": {
+    name: "Doppi spazi",
+    description:
+      "Due o più spazi di seguito, ad esempio due spazi dopo il punto, o spazi usati per rientrare o allineare il testo. Per correggerli tutti insieme usa Trova e sostituisci (Ctrl+H): sostituisci due spazi con uno e ripeti finché non ne trova più. Il testo prodotto dai campi (citazioni, bibliografia, sommario) non viene controllato.",
+    options: {
+      checkLeading: {
+        label: "Segnala gli spazi all’inizio di un paragrafo",
+        help: "Spazi digitati per rientrare o centrare un paragrafo.",
+      },
+      ignoreCode: { label: "Ignora il testo in un font a spaziatura fissa (codice)" },
+      checkTables: CHECK_TABLES,
+    },
+  },
   "page-break-before-heading": {
     name: "Interruzione di pagina manuale prima di un titolo",
     description:
@@ -454,6 +467,11 @@ export const it: Dict = {
         : `${p.count} paragrafi vuoti di seguito usati come spaziatura.`,
     snippetEmptyBefore: (p) => `(vuoto) prima di “${p.text}”`,
     snippetEmptyAtEnd: "(vuoto) alla fine del documento",
+    doubleSpace:
+      "Due o più spazi di seguito. Elimina lo spazio in più; per allineare il testo usa una tabulazione.",
+    leadingSpaces:
+      "Il paragrafo inizia con degli spazi. Per rientrarlo o centrarlo usa il rientro o l’allineamento del paragrafo.",
+    snippetDoubleSpaces: (p) => `${n(p.count)} volte in questo paragrafo, la prima: ${p.text}`,
 
     /* ---- direct formatting differences ---- */
     fmtAlignment: (p) => `allineamento ${ALIGN[p.value]} (stile: ${ALIGN[p.style]})`,

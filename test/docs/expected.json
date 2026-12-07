@@ -130,6 +130,26 @@
    "text": ""
   },
   {
+   "rule": "double-spaces",
+   "text": "theexperimentended.theresultsw"
+  },
+  {
+   "rule": "double-spaces",
+   "text": "thesamplesweredriedovernight.t"
+  },
+  {
+   "rule": "double-spaces",
+   "text": "severalsentences.eachoneisfoll"
+  },
+  {
+   "rule": "double-spaces",
+   "text": "textpastedfromawebpage.ithasan"
+  },
+  {
+   "rule": "double-spaces",
+   "text": "thislinewascenteredwithspacesi"
+  },
+  {
    "rule": "page-break-before-heading",
    "text": "chapter2afteramanualpagebreak"
   },
